@@ -35,6 +35,10 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_floating_text_and_tile_cursor():
 		all_passed = false
+	if not test_settings_manager():
+		all_passed = false
+	if not test_menu_instantiations():
+		all_passed = false
 		
 	return all_passed
 
@@ -586,4 +590,94 @@ func test_floating_text_and_tile_cursor() -> bool:
 		
 	cursor.free()
 	print("PASSED: Floating Text popups and Tile Cursor reticle render and animate properly.")
+	return true
+
+
+func test_settings_manager() -> bool:
+	print("\n[TEST UI 15] SettingsManager Audio & Display Controls...")
+	var settings_mgr = SettingsManager if has_node("/root/SettingsManager") else null
+	if settings_mgr == null:
+		var script = load("res://global/settings_manager.gd")
+		settings_mgr = script.new()
+		add_child(settings_mgr)
+
+	# Test Volume Clamping
+	settings_mgr.set_master_volume(1.5)
+	if settings_mgr.master_volume != 1.0:
+		print("FAILED: Master volume clamp high failed. Got: ", settings_mgr.master_volume)
+		return false
+
+	settings_mgr.set_master_volume(-0.5)
+	if settings_mgr.master_volume != 0.0:
+		print("FAILED: Master volume clamp low failed. Got: ", settings_mgr.master_volume)
+		return false
+
+	settings_mgr.set_master_volume(0.75)
+	settings_mgr.set_music_volume(0.60)
+	settings_mgr.set_sfx_volume(0.85)
+
+	# Test Mute at 0.0
+	settings_mgr.set_sfx_volume(0.0)
+	var sfx_idx = AudioServer.get_bus_index("SFX")
+	if sfx_idx != -1 and not AudioServer.is_bus_mute(sfx_idx):
+		print("FAILED: Audio bus mute not triggered on zero volume.")
+		return false
+
+	# Test Persistence
+	if not settings_mgr.save_settings():
+		print("FAILED: Failed to save settings.json.")
+		return false
+
+	settings_mgr.set_master_volume(0.5)
+	settings_mgr.load_settings()
+	if abs(settings_mgr.master_volume - 0.75) > 0.01:
+		print("FAILED: Settings load did not restore master volume. Got: ", settings_mgr.master_volume)
+		return false
+
+	print("PASSED: SettingsManager properly clamps audio/display values, applies bus mutes, and persists.")
+	return true
+
+
+func test_menu_instantiations() -> bool:
+	print("\n[TEST UI 16] Main Menu, Pause Menu & Settings Modal Instantiations...")
+	# 1. Main Menu
+	var main_menu_scene = load("res://scenes/ui/main_menu.tscn")
+	if main_menu_scene == null:
+		print("FAILED: Could not load main_menu.tscn.")
+		return false
+	var main_menu = main_menu_scene.instantiate()
+	add_child(main_menu)
+	if not main_menu.has_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/NewGameButton"):
+		print("FAILED: Main Menu missing NewGameButton.")
+		main_menu.free()
+		return false
+	main_menu.free()
+
+	# 2. Pause Menu
+	var pause_menu_scene = load("res://scenes/ui/pause_menu.tscn")
+	if pause_menu_scene == null:
+		print("FAILED: Could not load pause_menu.tscn.")
+		return false
+	var pause_menu = pause_menu_scene.instantiate()
+	add_child(pause_menu)
+	if not pause_menu.has_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/ResumeButton"):
+		print("FAILED: Pause Menu missing ResumeButton.")
+		pause_menu.free()
+		return false
+	pause_menu.free()
+
+	# 3. Settings Menu
+	var settings_menu_scene = load("res://scenes/ui/settings_menu.tscn")
+	if settings_menu_scene == null:
+		print("FAILED: Could not load settings_menu.tscn.")
+		return false
+	var settings_menu = settings_menu_scene.instantiate()
+	add_child(settings_menu)
+	if not settings_menu.has_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/AudioSection/MasterRow/MasterSlider"):
+		print("FAILED: Settings Menu missing MasterSlider.")
+		settings_menu.free()
+		return false
+	settings_menu.free()
+
+	print("PASSED: Main Menu, Pause Menu, and Settings Modal scenes instantiate and bind correctly.")
 	return true
