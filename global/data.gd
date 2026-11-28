@@ -169,7 +169,10 @@ func change_item(item: Enum.Item, amount: int = 1, auto_hide: bool = true):
 		resource_ui.reveal(auto_hide)
 
 func set_game_mode(new_mode: Enum.GameMode) -> void:
-	game_mode = new_mode
+	var target_mode = new_mode
+	if target_mode != Enum.GameMode.AUTOMATION and target_mode != Enum.GameMode.ACTIVE_COMBAT:
+		target_mode = Enum.GameMode.AUTOMATION
+	game_mode = target_mode
 	game_mode_changed.emit(game_mode)
 
 func change_gold(amount: int) -> void:
