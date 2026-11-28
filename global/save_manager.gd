@@ -26,7 +26,7 @@ func get_save_info() -> Dictionary:
 	if test_json.parse(content) != OK:
 		return {}
 	var dict = test_json.data
-	if dict is Dictionary and dict.has("data"):
+	if dict is Dictionary and dict.has("data") and dict["data"] is Dictionary:
 		return dict["data"]
 	return {}
 
@@ -170,7 +170,13 @@ func load_game(level: Node2D) -> bool:
 	Data.tutorial_step = int(g_data.get("tutorial_step", 0))
 	Data.tutorial_completed = bool(g_data.get("tutorial_completed", false))
 	Data.forecast_rain = bool(g_data.get("forecast_rain", false))
-	Data.set_game_mode(int(g_data.get("game_mode", Enum.GameMode.AUTOMATION)) as Enum.GameMode)
+	var raw_mode = g_data.get("game_mode", Enum.GameMode.AUTOMATION)
+	var resolved_mode: Enum.GameMode = Enum.GameMode.AUTOMATION
+	if (raw_mode is int or raw_mode is float) and int(raw_mode) == int(Enum.GameMode.ACTIVE_COMBAT):
+		resolved_mode = Enum.GameMode.ACTIVE_COMBAT
+	elif raw_mode is String and (raw_mode == "1" or raw_mode.to_lower() == "active_combat"):
+		resolved_mode = Enum.GameMode.ACTIVE_COMBAT
+	Data.set_game_mode(resolved_mode)
 	
 	if g_data.has("unlocked_styles"):
 		Data.unlocked_styles.clear()
