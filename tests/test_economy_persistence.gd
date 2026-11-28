@@ -39,6 +39,8 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_menu_instantiations():
 		all_passed = false
+	if not test_game_mode_persistence_and_selection():
+		all_passed = false
 		
 	return all_passed
 
@@ -681,3 +683,149 @@ func test_menu_instantiations() -> bool:
 
 	print("PASSED: Main Menu, Pause Menu, and Settings Modal scenes instantiate and bind correctly.")
 	return true
+
+
+func test_game_mode_persistence_and_selection() -> bool:
+	print("\n[TEST MODE 17] Game Mode Architecture, Persistence & Mode Selection UI...")
+	
+	# 1. Verify Enum definitions
+	if Enum.GameMode.AUTOMATION != 0 or Enum.GameMode.ACTIVE_COMBAT != 1:
+		print("FAILED: Enum.GameMode values mismatch.")
+		return false
+	
+	# 2. Verify Data mode info metadata
+	if not Data.GAME_MODE_INFO.has(Enum.GameMode.AUTOMATION) or not Data.GAME_MODE_INFO.has(Enum.GameMode.ACTIVE_COMBAT):
+		print("FAILED: Data.GAME_MODE_INFO missing mode entries.")
+		return false
+	
+	# 3. Verify Data signal and reactive setter
+	var tracker = {"emitted": false, "mode": -1}
+	var test_callable = func(m):
+		tracker.emitted = true
+		tracker.mode = m
+	Data.game_mode_changed.connect(test_callable)
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	if not tracker.emitted or tracker.mode != Enum.GameMode.ACTIVE_COMBAT or Data.game_mode != Enum.GameMode.ACTIVE_COMBAT:
+		print("FAILED: Data.set_game_mode did not correctly update state and emit signal.")
+		Data.game_mode_changed.disconnect(test_callable)
+		return false
+	Data.game_mode_changed.disconnect(test_callable)
+	
+	# 4. Verify SaveManager serialization roundtrip with game_mode
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	var saved = SaveManager.save_game(level)
+	if not saved or not SaveManager.has_save():
+		print("FAILED: SaveManager could not save game with mode.")
+		level.free()
+		return false
+	
+	var save_info = SaveManager.get_save_info()
+	if int(save_info.get("game_mode", -1)) != int(Enum.GameMode.ACTIVE_COMBAT):
+		print("FAILED: SaveManager.get_save_info did not return saved game_mode. Got: ", save_info.get("game_mode"))
+		level.free()
+		return false
+	
+	# Corrupt memory mode and load back
+	Data.set_game_mode(Enum.GameMode.AUTOMATION)
+	var loaded = SaveManager.load_game(level)
+	if not loaded or Data.game_mode != Enum.GameMode.ACTIVE_COMBAT:
+		print("FAILED: SaveManager.load_game did not restore active combat mode. Got: ", Data.game_mode)
+		level.free()
+		return false
+	
+	level.free()
+	
+	# 5. Verify ModeSelectDialog UI
+	var dialog_scene = load("res://scenes/ui/mode_select_dialog.tscn")
+	if dialog_scene == null:
+		print("FAILED: Could not load mode_select_dialog.tscn.")
+		return false
+	var dialog = dialog_scene.instantiate()
+	add_child(dialog)
+	
+	dialog.reveal(Enum.GameMode.AUTOMATION)
+	if not dialog.visible or dialog.selected_mode != Enum.GameMode.AUTOMATION:
+		print("FAILED: ModeSelectDialog reveal did not initialize correctly.")
+		dialog.free()
+		return false
+	
+	dialog.set_selected_mode(Enum.GameMode.ACTIVE_COMBAT)
+	if dialog.selected_mode != Enum.GameMode.ACTIVE_COMBAT:
+		print("FAILED: ModeSelectDialog set_selected_mode failed.")
+		dialog.free()
+		return false
+	
+	var confirm_tracker = {"mode": -1}
+	dialog.mode_confirmed.connect(func(m): confirm_tracker.mode = m)
+	dialog._on_confirm_pressed()
+	if dialog.visible or confirm_tracker.mode != Enum.GameMode.ACTIVE_COMBAT:
+		print("FAILED: ModeSelectDialog confirm emission failed.")
+		dialog.free()
+		return false
+	
+	var cancel_tracker = {"cancelled": false}
+	dialog.cancelled.connect(func(): cancel_tracker.cancelled = true)
+	dialog.reveal()
+	dialog._on_cancel_pressed()
+	if dialog.visible or not cancel_tracker.cancelled:
+		print("FAILED: ModeSelectDialog cancel handler failed.")
+		dialog.free()
+		return false
+	
+	dialog.free()
+	
+	# 6. Verify MainMenu contains ModeSelectDialog and reacts to save
+	var menu_scene = load("res://scenes/ui/main_menu.tscn")
+	var menu = menu_scene.instantiate()
+	add_child(menu)
+	if not menu.has_node("ModeSelectDialog"):
+		print("FAILED: MainMenu missing ModeSelectDialog child node.")
+		menu.free()
+		return false
+	
+	menu.update_save_state()
+	var save_label = menu.get_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SaveInfoLabel") as Label
+	if not save_label or not save_label.text.contains("Active Combat"):
+		print("FAILED: MainMenu save_info_label did not display active combat mode info: ", save_label.text if save_label else "null")
+		menu.free()
+		return false
+	
+	menu.free()
+	
+	# 7. Edge Cases: Backwards compatibility (save without game_mode key) & null save info
+	SaveManager.delete_save()
+	if not SaveManager.get_save_info().is_empty():
+		print("FAILED: get_save_info() on non-existent save did not return empty dictionary.")
+		return false
+	
+	var legacy_dict = {
+		"version": 1,
+		"data": {
+			"day": 5,
+			"gold": 200,
+			"energy": 80.0
+		}
+	}
+	var f = FileAccess.open(SaveManager.SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(legacy_dict))
+		f.close()
+	
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	var legacy_level = level_scene.instantiate()
+	add_child(legacy_level)
+	var legacy_load_ok = SaveManager.load_game(legacy_level)
+	if not legacy_load_ok or Data.game_mode != Enum.GameMode.AUTOMATION:
+		print("FAILED: Legacy save without game_mode key did not default to AUTOMATION mode.")
+		legacy_level.free()
+		return false
+	legacy_level.free()
+	SaveManager.delete_save()
+	
+	print("PASSED: Game Mode architecture, persistence roundtrip, and mode selection UI validated successfully.")
+	return true
+
