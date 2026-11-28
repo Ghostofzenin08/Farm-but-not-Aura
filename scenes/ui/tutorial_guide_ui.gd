@@ -43,7 +43,8 @@ const PAGES = [
 		"items": [
 			{"key": "Energy Meter", "desc": "Every tool swing consumes stamina. Low energy causes exhaustion!"},
 			{"key": "Eating Food", "desc": "Press F to eat apples gathered from trees for quick stamina (+25)."},
-			{"key": "Night Blobs", "desc": "Dangerous slime blobs roam after dark. Equip Sword (Q/E) to defeat them!"},
+			{"key": "Defense Modes", "desc": "Automation: machines protect crops. Active Combat: fight directly with sword!"},
+			{"key": "Night Blobs", "desc": "Dangerous slime blobs roam after dark. Defend crops before daybreak."},
 			{"key": "Sleep to Save", "desc": "Walk up to the Bed inside your farmhouse and press Space to sleep."},
 			{"key": "Full Recovery", "desc": "Sleeping in bed saves your game and restores your energy to 100%!"}
 		]
