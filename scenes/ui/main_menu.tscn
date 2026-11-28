@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Theme" uid="uid://rhcgh2v8xs3h" path="res://scenes/ui/game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scenes/ui/main_menu.gd" id="2_script"]
 [ext_resource type="AudioStream" uid="uid://cmmksm2j2lpov" path="res://audio/music.mp3" id="3_music"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="4_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tutorial_guide_ui.tscn" id="5_guide"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mode_select_dialog.tscn" id="6_mode"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -115,6 +116,9 @@ vertical_alignment = 1
 layout_mode = 1
 
 [node name="TutorialGuideUI" parent="." instance=ExtResource("5_guide")]
+layout_mode = 1
+
+[node name="ModeSelectDialog" parent="." instance=ExtResource("6_mode")]
 layout_mode = 1
 
 [node name="BGMusic" type="AudioStreamPlayer" parent="."]
