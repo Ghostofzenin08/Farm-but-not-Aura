@@ -63,8 +63,14 @@ func toggle_pause() -> void:
 func pause() -> void:
 	save_notice_label.text = ""
 	if mode_label:
-		var info = Data.GAME_MODE_INFO.get(Data.game_mode, {})
+		var is_combat: bool = (Data.game_mode == Enum.GameMode.ACTIVE_COMBAT)
+		var default_info = Data.GAME_MODE_INFO[Enum.GameMode.AUTOMATION]
+		var info = Data.GAME_MODE_INFO.get(Data.game_mode, default_info)
 		mode_label.text = "Mode: %s" % info.get("name", "Automation Defense")
+		if is_combat:
+			mode_label.add_theme_color_override("font_color", Color(0.85, 0.35, 0.35, 1))
+		else:
+			mode_label.add_theme_color_override("font_color", Color(0.2, 0.65, 0.35, 1))
 	show()
 	get_tree().paused = true
 	resume_btn.grab_focus()
