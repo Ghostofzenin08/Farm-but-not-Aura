@@ -8,6 +8,7 @@ extends Control
 
 @onready var settings_menu: Control = $SettingsMenu
 @onready var guide_ui: Control = $TutorialGuideUI
+@onready var mode_select_dialog: Control = $ModeSelectDialog
 @onready var save_info_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SaveInfoLabel
 @onready var bg_music: AudioStreamPlayer = $BGMusic
 
@@ -18,6 +19,10 @@ func _ready() -> void:
 	settings_btn.pressed.connect(_on_settings_pressed)
 	guide_btn.pressed.connect(_on_guide_pressed)
 	quit_btn.pressed.connect(_on_quit_pressed)
+	
+	if mode_select_dialog:
+		mode_select_dialog.mode_confirmed.connect(_on_mode_confirmed)
+		mode_select_dialog.cancelled.connect(_on_mode_select_cancelled)
 	
 	update_save_state()
 	bg_music.play()
@@ -32,7 +37,11 @@ func update_save_state() -> void:
 	if SaveManager.has_save():
 		continue_btn.disabled = false
 		continue_btn.text = "Continue Farm"
-		save_info_label.text = "Existing farm saved on disk."
+		var info = SaveManager.get_save_info()
+		var saved_mode = int(info.get("game_mode", Enum.GameMode.AUTOMATION)) as Enum.GameMode
+		var mode_name = Data.GAME_MODE_INFO.get(saved_mode, {}).get("name", "Automation Defense")
+		var day_num = int(info.get("day", 1))
+		save_info_label.text = "Saved Farm: Day %d - %s" % [day_num, mode_name]
 		save_info_label.add_theme_color_override("font_color", Color(0.2, 0.8, 0.3, 1))
 	else:
 		continue_btn.disabled = true
@@ -46,7 +55,23 @@ func _on_continue_pressed() -> void:
 
 
 func _on_new_game_pressed() -> void:
+	if mode_select_dialog:
+		mode_select_dialog.reveal(Data.game_mode)
+	else:
+		_start_new_farm(Data.game_mode)
+
+
+func _on_mode_confirmed(chosen_mode: Enum.GameMode) -> void:
+	_start_new_farm(chosen_mode)
+
+
+func _on_mode_select_cancelled() -> void:
+	new_game_btn.grab_focus()
+
+
+func _start_new_farm(chosen_mode: Enum.GameMode) -> void:
 	SaveManager.delete_save()
+	Data.set_game_mode(chosen_mode)
 	Data.gold = 50
 	Data.set_day(1)
 	Data.energy = 100.0
