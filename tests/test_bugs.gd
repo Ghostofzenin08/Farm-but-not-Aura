@@ -38,6 +38,11 @@ func _ready() -> void:
 	else:
 		failed += 1
 
+	if test_game_mode_safety_and_boundaries():
+		passed += 1
+	else:
+		failed += 1
+
 	var econ_test_script = load("res://tests/test_economy_persistence.gd")
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
@@ -200,4 +205,101 @@ func test_blob_instance_safety() -> bool:
 		
 	blob.queue_free()
 	print("PASSED: Blob safely checks plant_target validity without crashing on freed memory.")
+	return true
+
+
+func test_game_mode_safety_and_boundaries() -> bool:
+	print("\n[TEST 7] Game Mode Boundary & Data Corruption Resilience...")
+	
+	# 1. Out-of-bounds enum fallback in Data.set_game_mode
+	Data.set_game_mode(99 as Enum.GameMode)
+	if Data.game_mode != Enum.GameMode.AUTOMATION:
+		print("FAILED: Data.set_game_mode did not sanitize out-of-bounds integer 99 to AUTOMATION.")
+		return false
+		
+	Data.set_game_mode(-1 as Enum.GameMode)
+	if Data.game_mode != Enum.GameMode.AUTOMATION:
+		print("FAILED: Data.set_game_mode did not sanitize negative integer -1 to AUTOMATION.")
+		return false
+	
+	# 2. Corrupted savegame with non-dictionary 'data'
+	SaveManager.delete_save()
+	var corrupted_dict = {
+		"version": 1,
+		"data": "corrupted_non_dict_payload"
+	}
+	var f = FileAccess.open(SaveManager.SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(corrupted_dict))
+		f.close()
+	
+	var safe_info = SaveManager.get_save_info()
+	if not safe_info.is_empty():
+		print("FAILED: SaveManager.get_save_info did not safely return empty dict for non-dict data payload.")
+		SaveManager.delete_save()
+		return false
+	
+	# 3. Main Menu detects corrupt save file safely without crashing
+	var menu_scene = load("res://scenes/ui/main_menu.tscn")
+	var menu = menu_scene.instantiate()
+	add_child(menu)
+	menu.update_save_state()
+	var cont_btn = menu.get_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/ContinueButton") as Button
+	if not cont_btn or not cont_btn.disabled:
+		print("FAILED: MainMenu did not disable continue button when save file payload is corrupted.")
+		menu.free()
+		SaveManager.delete_save()
+		return false
+	menu.free()
+	
+	# 4. Corrupted game_mode field (string / illegal int) during load_game
+	var invalid_mode_dict = {
+		"version": 1,
+		"data": {
+			"day": 3,
+			"gold": 100,
+			"game_mode": "invalid_mode_name"
+		}
+	}
+	f = FileAccess.open(SaveManager.SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(invalid_mode_dict))
+		f.close()
+	
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	var load_ok = SaveManager.load_game(level)
+	if not load_ok or Data.game_mode != Enum.GameMode.AUTOMATION:
+		print("FAILED: SaveManager.load_game did not sanitize invalid game_mode string to AUTOMATION. Got: ", Data.game_mode)
+		level.free()
+		SaveManager.delete_save()
+		return false
+	level.free()
+	SaveManager.delete_save()
+	
+	# 5. ModeSelectDialog interactive card gui_input
+	var dialog_scene = load("res://scenes/ui/mode_select_dialog.tscn")
+	var dialog = dialog_scene.instantiate()
+	add_child(dialog)
+	dialog.reveal(Enum.GameMode.AUTOMATION)
+	
+	var click_event = InputEventMouseButton.new()
+	click_event.button_index = MOUSE_BUTTON_LEFT
+	click_event.pressed = true
+	dialog._on_card_gui_input(click_event, Enum.GameMode.ACTIVE_COMBAT)
+	if dialog.selected_mode != Enum.GameMode.ACTIVE_COMBAT:
+		print("FAILED: ModeSelectDialog card click did not update selected mode to ACTIVE_COMBAT.")
+		dialog.free()
+		return false
+		
+	dialog._on_card_gui_input(click_event, Enum.GameMode.AUTOMATION)
+	if dialog.selected_mode != Enum.GameMode.AUTOMATION:
+		print("FAILED: ModeSelectDialog card click did not update selected mode to AUTOMATION.")
+		dialog.free()
+		return false
+	
+	dialog.free()
+	print("PASSED: Game Mode boundary values, corrupt save resilience, and interactive dialog selection validated.")
 	return true
