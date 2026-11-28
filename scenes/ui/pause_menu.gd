@@ -10,6 +10,7 @@ signal quit_to_title
 @onready var quit_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/QuitButton
 
 @onready var save_notice_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SaveNoticeLabel
+@onready var mode_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/ModeLabel
 
 
 func _ready() -> void:
@@ -61,6 +62,9 @@ func toggle_pause() -> void:
 
 func pause() -> void:
 	save_notice_label.text = ""
+	if mode_label:
+		var info = Data.GAME_MODE_INFO.get(Data.game_mode, {})
+		mode_label.text = "Mode: %s" % info.get("name", "Automation Defense")
 	show()
 	get_tree().paused = true
 	resume_btn.grab_focus()
