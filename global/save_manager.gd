@@ -14,6 +14,23 @@ func delete_save() -> void:
 		DirAccess.remove_absolute(SAVE_PATH)
 
 
+func get_save_info() -> Dictionary:
+	if not has_save():
+		return {}
+	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not file:
+		return {}
+	var content = file.get_as_text()
+	file.close()
+	var test_json = JSON.new()
+	if test_json.parse(content) != OK:
+		return {}
+	var dict = test_json.data
+	if dict is Dictionary and dict.has("data"):
+		return dict["data"]
+	return {}
+
+
 func save_game(level: Node2D) -> bool:
 	if not is_instance_valid(level):
 		return false
@@ -29,6 +46,7 @@ func save_game(level: Node2D) -> bool:
 			"tutorial_step": Data.tutorial_step,
 			"tutorial_completed": Data.tutorial_completed,
 			"forecast_rain": Data.forecast_rain,
+			"game_mode": int(Data.game_mode),
 			"unlocked_styles": Data.unlocked_styles.duplicate(),
 			"unlocked_machines": Data.unlocked_machines.duplicate(),
 			"items": {},
@@ -152,6 +170,7 @@ func load_game(level: Node2D) -> bool:
 	Data.tutorial_step = int(g_data.get("tutorial_step", 0))
 	Data.tutorial_completed = bool(g_data.get("tutorial_completed", false))
 	Data.forecast_rain = bool(g_data.get("forecast_rain", false))
+	Data.set_game_mode(int(g_data.get("game_mode", Enum.GameMode.AUTOMATION)) as Enum.GameMode)
 	
 	if g_data.has("unlocked_styles"):
 		Data.unlocked_styles.clear()
