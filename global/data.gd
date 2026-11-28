@@ -115,6 +115,20 @@ const SEED_BUY_PRICES = {
 	Enum.Item.APPLE: 3,
 }
 
+const GAME_MODE_INFO = {
+	Enum.GameMode.AUTOMATION: {
+		"name": "Automation Defense",
+		"tagline": "Strategic Builder",
+		"description": "Nighttime defense is managed primarily by automated turrets, scarecrows, and engineering. Focus on farming, gathering, and building sturdy automated perimeter defenses."
+	},
+	Enum.GameMode.ACTIVE_COMBAT: {
+		"name": "Active Combat",
+		"tagline": "Action Defense",
+		"description": "Fight directly alongside your machines! Equip your sword and combat gear to engage nocturnal slime waves actively while maintaining your farm."
+	}
+}
+
+var game_mode: Enum.GameMode = Enum.GameMode.AUTOMATION
 var gold: int = 50
 var day: int = 1
 var shipped_items: Dictionary = {}
@@ -123,6 +137,7 @@ var max_energy: float = 100.0
 var tutorial_step: int = 0
 var tutorial_completed: bool = false
 
+signal game_mode_changed(new_mode: Enum.GameMode)
 signal gold_changed(new_gold: int)
 signal day_changed(new_day: int)
 signal energy_changed(current: float, max_val: float)
@@ -152,6 +167,10 @@ func change_item(item: Enum.Item, amount: int = 1, auto_hide: bool = true):
 	var resource_ui = get_tree().get_first_node_in_group("ResourceUI")
 	if resource_ui:
 		resource_ui.reveal(auto_hide)
+
+func set_game_mode(new_mode: Enum.GameMode) -> void:
+	game_mode = new_mode
+	game_mode_changed.emit(game_mode)
 
 func change_gold(amount: int) -> void:
 	gold = max(0, gold + amount)
