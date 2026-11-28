@@ -778,7 +778,7 @@ func test_game_mode_persistence_and_selection() -> bool:
 	
 	dialog.free()
 	
-	# 6. Verify MainMenu contains ModeSelectDialog and reacts to save
+	# 6. Verify MainMenu contains ModeSelectDialog and reacts to save states
 	var menu_scene = load("res://scenes/ui/main_menu.tscn")
 	var menu = menu_scene.instantiate()
 	add_child(menu)
@@ -789,8 +789,21 @@ func test_game_mode_persistence_and_selection() -> bool:
 	
 	menu.update_save_state()
 	var save_label = menu.get_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SaveInfoLabel") as Label
+	var continue_btn = menu.get_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/ContinueButton") as Button
 	if not save_label or not save_label.text.contains("Active Combat"):
 		print("FAILED: MainMenu save_info_label did not display active combat mode info: ", save_label.text if save_label else "null")
+		menu.free()
+		return false
+	if not continue_btn or continue_btn.disabled:
+		print("FAILED: MainMenu continue button should be enabled when valid save exists.")
+		menu.free()
+		return false
+	
+	# Verify MainMenu when no save exists
+	SaveManager.delete_save()
+	menu.update_save_state()
+	if not continue_btn.disabled or not save_label.text.contains("No saved farm"):
+		print("FAILED: MainMenu did not properly reflect empty save state.")
 		menu.free()
 		return false
 	
