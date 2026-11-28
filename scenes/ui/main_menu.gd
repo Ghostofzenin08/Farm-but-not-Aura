@@ -35,14 +35,28 @@ func _ready() -> void:
 
 func update_save_state() -> void:
 	if SaveManager.has_save():
+		var info = SaveManager.get_save_info()
+		if info.is_empty():
+			continue_btn.disabled = true
+			continue_btn.text = "Continue (Corrupt Save)"
+			save_info_label.text = "Save file is invalid or corrupted."
+			save_info_label.add_theme_color_override("font_color", Color(0.9, 0.4, 0.4, 1))
+			return
 		continue_btn.disabled = false
 		continue_btn.text = "Continue Farm"
-		var info = SaveManager.get_save_info()
-		var saved_mode = int(info.get("game_mode", Enum.GameMode.AUTOMATION)) as Enum.GameMode
-		var mode_name = Data.GAME_MODE_INFO.get(saved_mode, {}).get("name", "Automation Defense")
+		var raw_mode = info.get("game_mode", Enum.GameMode.AUTOMATION)
+		var saved_mode: Enum.GameMode = Enum.GameMode.AUTOMATION
+		if (raw_mode is int or raw_mode is float) and int(raw_mode) == int(Enum.GameMode.ACTIVE_COMBAT):
+			saved_mode = Enum.GameMode.ACTIVE_COMBAT
+		elif raw_mode is String and (raw_mode == "1" or raw_mode.to_lower() == "active_combat"):
+			saved_mode = Enum.GameMode.ACTIVE_COMBAT
+		var mode_name = Data.GAME_MODE_INFO.get(saved_mode, Data.GAME_MODE_INFO[Enum.GameMode.AUTOMATION]).get("name", "Automation Defense")
 		var day_num = int(info.get("day", 1))
 		save_info_label.text = "Saved Farm: Day %d - %s" % [day_num, mode_name]
-		save_info_label.add_theme_color_override("font_color", Color(0.2, 0.8, 0.3, 1))
+		if saved_mode == Enum.GameMode.ACTIVE_COMBAT:
+			save_info_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.35, 1))
+		else:
+			save_info_label.add_theme_color_override("font_color", Color(0.2, 0.8, 0.3, 1))
 	else:
 		continue_btn.disabled = true
 		continue_btn.text = "Continue (No Save)"
