@@ -5,6 +5,7 @@ var plant_info_scene = preload("res://scenes/ui/plant_info.tscn")
 var floating_text_scene = preload("res://scenes/ui/floating_text.tscn")
 var projectile_scene = preload("res://scenes/machines/projectile.tscn")
 var blob_scene = preload("res://scenes/objects/blob.tscn")
+var slash_effect_scene = preload("res://scenes/vfx/slash_effect.tscn")
 var machine_scenes = {
 	Enum.Machine.SPRINKLER: preload("res://scenes/machines/sprinkler.tscn"),
 	Enum.Machine.SCARECROW: preload("res://scenes/machines/scare_crow.tscn"),
@@ -78,11 +79,41 @@ func _on_player_tool_use(tool: Enum.Tool, pos: Vector2) -> void:
 					if Data.tutorial_step == 4:
 						Data.advance_tutorial(4)
 				
-		Enum.Tool.AXE, Enum.Tool.SWORD:
+		Enum.Tool.AXE:
 			for object in get_tree().get_nodes_in_group('Objects'):
 				if is_instance_valid(object) and object.position.distance_to(pos) < 20:
 					if object.has_method("hit"):
 						object.hit(tool)
+		Enum.Tool.SWORD:
+			spawn_slash_effect(player.position + player.last_direction * 14.0, player.last_direction)
+			Data.request_camera_shake(0.2)
+			
+			var player_facing = player.last_direction.normalized()
+			var attack_origin = player.position
+			var attack_reach = 38.0
+			
+			for blob in get_tree().get_nodes_in_group('Blobs'):
+				if is_instance_valid(blob) and blob.get("active") != false:
+					var to_blob = blob.position - attack_origin
+					var dist = to_blob.length()
+					if dist <= attack_reach:
+						var dot = player_facing.dot(to_blob.normalized()) if dist > 0.1 else 1.0
+						if dot > -0.25 or dist < 18.0:
+							blob.hit(Enum.Tool.SWORD, player_facing)
+			
+			for object in get_tree().get_nodes_in_group('Objects'):
+				if is_instance_valid(object) and not object.is_in_group('Blobs') and object.position.distance_to(pos) < 22:
+					if object.has_method("hit"):
+						object.hit(tool)
+
+
+func spawn_slash_effect(spawn_pos: Vector2, swing_dir: Vector2) -> void:
+	if not slash_effect_scene:
+		return
+	var slash = slash_effect_scene.instantiate()
+	slash.position = spawn_pos
+	slash.rotation = swing_dir.angle()
+	$Objects.add_child(slash)
 
 
 func _on_player_diagnose() -> void:
@@ -163,6 +194,7 @@ func _on_shipping_bin_close() -> void:
 
 func _ready() -> void:
 	$Timers/DayTimer.timeout.connect(day_restart)
+	$Timers/BlobTimer.wait_time = 14.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 22.0
 	if SaveManager.has_save():
 		SaveManager.load_game(self)
 	else:
@@ -239,6 +271,13 @@ func _process(_delta: float) -> void:
 					else:
 						tile_cursor.set_cursor_style(Color(0.8, 0.8, 0.8, 0.4), Color(0.8, 0.8, 0.8, 0.1))
 
+	# status HUD threat update
+	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
+	if status_hud and status_hud.has_method("set_threat_count"):
+		var blob_count = get_tree().get_nodes_in_group('Blobs').size()
+		var is_night = daytime_point >= 0.65
+		status_hud.set_threat_count(blob_count, is_night)
+
 func day_restart():
 	var tween = create_tween()
 	tween.tween_property(day_transition_material, "shader_parameter/progress", 1.0, 1.0)
@@ -272,6 +311,7 @@ func level_reset():
 	$Overlay/CanvasLayer/PlantInfoContainer.update_all()
 	
 	$Timers/DayTimer.start()
+	$Timers/BlobTimer.wait_time = 14.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 22.0
 	for blob in get_tree().get_nodes_in_group('Blobs'):
 		if is_instance_valid(blob):
 			blob.queue_free()
