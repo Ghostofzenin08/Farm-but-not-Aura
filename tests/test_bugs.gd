@@ -48,11 +48,16 @@ func _ready() -> void:
 	else:
 		failed += 1
 
+	if test_fence_and_turret_save_roundtrip():
+		passed += 1
+	else:
+		failed += 1
+
 	var econ_test_script = load("res://tests/test_economy_persistence.gd")
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
 	if econ_test.run_all():
-		passed += 21
+		passed += 25
 	else:
 		failed += 1
 	econ_test.free()
@@ -329,3 +334,68 @@ func test_blob_night_combat_safety() -> bool:
 	blob.free()
 	print("PASSED: Blob enemy handles null player/plant targets and transitions safely without crashing.")
 	return true
+
+
+func test_fence_and_turret_save_roundtrip() -> bool:
+	print("\n[TEST 9] Fence & Upgraded Turret Serialization Roundtrip...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	# 1. Place a Tier 2 Fence
+	var fence_scene = load("res://scenes/machines/fence.tscn")
+	var fence = fence_scene.instantiate()
+	fence.setup(Vector2i(200, 200), level, level.get_node("Objects"))
+	fence.tier = 2
+	fence.health = 12
+	fence.max_health = 12
+	
+	# 2. Place a Tier 2 Dual Scarecrow
+	var scarecrow_scene = load("res://scenes/machines/scare_crow.tscn")
+	var scarecrow = scarecrow_scene.instantiate()
+	scarecrow.setup(Vector2i(240, 240), level, level.get_node("Objects"))
+	scarecrow.tier = 2
+	
+	# 3. Save Game
+	var saved = SaveManager.save_game(level)
+	if not saved:
+		print("FAILED: SaveManager.save_game failed with fence and dual scarecrow.")
+		level.free()
+		return false
+	
+	# 4. Clear and Load Game
+	for m in level.get_tree().get_nodes_in_group("Machines"):
+		m.free()
+	
+	var loaded = SaveManager.load_game(level)
+	if not loaded:
+		print("FAILED: SaveManager.load_game failed.")
+		level.free()
+		return false
+	
+	var restored_fence = null
+	var restored_scarecrow = null
+	for m in level.get_tree().get_nodes_in_group("Machines"):
+		if is_instance_valid(m):
+			if m.is_in_group("Fences") or m.scene_file_path.contains("fence"):
+				restored_fence = m
+			elif m.scene_file_path.contains("scare_crow"):
+				restored_scarecrow = m
+	
+	if restored_fence == null or restored_fence.tier != 2:
+		print("FAILED: Restored fence is missing or did not preserve Tier 2.")
+		level.free()
+		SaveManager.delete_save()
+		return false
+	
+	if restored_scarecrow == null or restored_scarecrow.tier != 2:
+		print("FAILED: Restored scarecrow is missing or did not preserve Tier 2.")
+		level.free()
+		SaveManager.delete_save()
+		return false
+	
+	level.free()
+	SaveManager.delete_save()
+	print("PASSED: Fences and upgraded turret tiers persist cleanly through save/load cycles.")
+	return true
+
