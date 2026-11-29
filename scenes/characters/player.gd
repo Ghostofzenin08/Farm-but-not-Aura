@@ -196,7 +196,12 @@ func tool_use_emit():
 	var cost = TOOL_ENERGY_COSTS.get(current_tool, 1.0)
 	Data.change_energy(-cost)
 	tool_use.emit(current_tool, position + last_direction * 16 + Vector2(0,4))
-	tool_sounds[current_tool].play()
+	if tool_sounds.has(current_tool):
+		if current_tool == Enum.Tool.SWORD:
+			tool_sounds[current_tool].pitch_scale = randf_range(1.25, 1.45)
+		else:
+			tool_sounds[current_tool].pitch_scale = randf_range(0.95, 1.05)
+		tool_sounds[current_tool].play()
 
 
 func eat_apple() -> bool:
