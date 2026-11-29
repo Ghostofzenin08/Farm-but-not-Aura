@@ -148,7 +148,7 @@ signal camera_shake_requested(amount: float)
 
 var forecast_rain: bool
 var unlocked_styles: Array = [Enum.Style.BASIC, Enum.Style.ENGLISH]
-var unlocked_machines: Array = [Enum.Machine.DELETE]
+var unlocked_machines: Array = [Enum.Machine.DELETE, Enum.Machine.FENCE]
 var shop_connection = {
 	Enum.Shop.HAT: {'tracker': unlocked_styles, 'all': STYLE_UPGRADES.keys()},
 	Enum.Shop.MAIN: {'tracker': unlocked_machines, 'all': MACHINE_UPGRADE_COST.keys()},
