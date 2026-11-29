@@ -9,7 +9,8 @@ var slash_effect_scene = preload("res://scenes/vfx/slash_effect.tscn")
 var machine_scenes = {
 	Enum.Machine.SPRINKLER: preload("res://scenes/machines/sprinkler.tscn"),
 	Enum.Machine.SCARECROW: preload("res://scenes/machines/scare_crow.tscn"),
-	Enum.Machine.FISHER: preload("res://scenes/machines/fisher.tscn")}
+	Enum.Machine.FISHER: preload("res://scenes/machines/fisher.tscn"),
+	Enum.Machine.FENCE: preload("res://scenes/machines/fence.tscn")}
 var used_cells: Array[Vector2i]
 var raining: bool:
 	set(value):
@@ -27,6 +28,7 @@ const MACHINE_PREVIEW_TEXTURES = {
 	Enum.Machine.SPRINKLER: {'texture':preload("res://graphics/icons/sprinkler.png"), 'offset': Vector2i(0,0)},
 	Enum.Machine.FISHER: {'texture':preload("res://graphics/icons/fisher.png"), 'offset': Vector2i(0,-4)},
 	Enum.Machine.SCARECROW: {'texture':preload("res://graphics/icons/scarecrow.png"), 'offset': Vector2i(0,-4)},
+	Enum.Machine.FENCE: {'texture':preload("res://graphics/icons/wood.png"), 'offset': Vector2i(0,0)},
 	Enum.Machine.DELETE: {'texture':preload("res://graphics/icons/delete.png"), 'offset': Vector2i(0,0)}}
 
 
@@ -143,13 +145,8 @@ func can_build_machine(m_type: int, tile: Vector2i) -> bool:
 	match m_type:
 		Enum.Machine.FISHER:
 			return tile_data != null and tile_data.get_custom_data('coast') != null and tile_data.get_custom_data('coast') != Vector2i.ZERO
-		Enum.Machine.SPRINKLER, Enum.Machine.SCARECROW:
-			if not tile_data:
-				return false
-			var water_layer = $Layers/WaterLayer as TileMapLayer
-			if water_layer and water_layer.get_cell_tile_data(tile) != null:
-				return false
-			return true
+		Enum.Machine.SPRINKLER, Enum.Machine.SCARECROW, Enum.Machine.FENCE:
+			return tile_data != null
 	return false
 
 
@@ -158,6 +155,13 @@ func _on_player_build(current_machine: int) -> void:
 	var machine_tile = Vector2i(floor(float(machine_pos.x) / Data.TILE_SIZE), floor(float(machine_pos.y) / Data.TILE_SIZE))
 	if not can_build_machine(current_machine, machine_tile):
 		return
+	if current_machine == Enum.Machine.FENCE:
+		if Data.items.get(Enum.Item.WOOD, 0) < 2:
+			Data.spawn_floating_text("Need 2 Wood", player.position + Vector2(0, -20), Color(1.0, 0.4, 0.4))
+			return
+		Data.change_item(Enum.Item.WOOD, -2)
+		Data.spawn_floating_text("-2 Wood", player.position + Vector2(0, -20), Color(0.85, 0.65, 0.35))
+	
 	if current_machine != Enum.Machine.DELETE:
 		var machine = machine_scenes[current_machine].instantiate()
 		machine.setup(machine_pos, self, $Objects)
@@ -353,7 +357,12 @@ func _on_blob_timer_timeout() -> void:
 	if plants:
 		var blob = blob_scene.instantiate()
 		var pos = $BlobSpawnPositions.get_children().pick_random().position
-		blob.setup(pos, plants.pick_random(), $Objects)
+		var enemy_type = blob.BlobType.STANDARD
+		if Data.day >= 4 and randf() < 0.35:
+			enemy_type = blob.BlobType.ARMORED_BRUTE
+		elif Data.day >= 2 and randf() < 0.45:
+			enemy_type = blob.BlobType.SPEED_CRAWLER
+		blob.setup(pos, plants.pick_random(), $Objects, enemy_type)
 
 
 func open_shop(shop_type: Enum.Shop):
