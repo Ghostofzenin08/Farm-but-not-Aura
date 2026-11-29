@@ -7,10 +7,15 @@ var push_direction: Vector2
 var health := 3:
 	set(value):
 		health = value
-		if health <= 0:
-			death()
+		if health <= 0 and active:
+			death(true)
 var plant_target: StaticBody2D
 var active: bool = true
+
+var aggro_target: Node2D = null
+var aggro_radius: float = 140.0
+var aggro_speed: float = 30.0
+var attack_cooldown: float = 0.0
 
 @onready var player = get_tree().get_first_node_in_group('Player')
 
@@ -20,47 +25,111 @@ func setup(start_pos, target, parent):
 	plant_target = target
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not active:
 		return
-	if is_instance_valid(plant_target):
+	
+	if attack_cooldown > 0.0:
+		attack_cooldown -= delta
+	
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group('Player')
+	
+	# Evaluate mode-dependent aggro
+	if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player):
+		var dist_to_player = position.distance_to(player.position)
+		if dist_to_player <= aggro_radius:
+			aggro_target = player
+		elif dist_to_player > aggro_radius * 1.6:
+			aggro_target = null
+	else:
+		aggro_target = null
+	
+	if is_instance_valid(aggro_target):
+		direction = (aggro_target.position - position).normalized()
+		velocity = direction * aggro_speed + push_direction
+		move_and_slide()
+		
+		if position.distance_to(player.position) < 16.0 and attack_cooldown <= 0.0 and active:
+			attack_player()
+	elif is_instance_valid(plant_target):
 		direction = (plant_target.position - position).normalized()
 		velocity = direction * speed + push_direction
 		move_and_slide()
 		if position.distance_to(plant_target.position) < 10 and active:
 			plant_target.damage()
 			active = false
-			death()
+			death(false)
 	else:
 		var plants = get_tree().get_nodes_in_group('Plants')
 		if plants:
 			plant_target = plants.pick_random()
 		else:
-			death()
+			death(false)
+
+
+func attack_player() -> void:
+	if not is_instance_valid(player):
+		return
+	attack_cooldown = 1.2
+	Data.change_energy(-6.0)
+	Data.request_camera_shake(0.35)
+	Data.spawn_floating_text("-6 Energy", player.position + Vector2(0, -18), Color(1.0, 0.25, 0.25))
+	var knock_dir = (player.position - position).normalized() if player.position != position else Vector2.UP
+	push(knock_dir * -1)
+	if has_node("AudioStreamPlayer2D"):
+		$AudioStreamPlayer2D.pitch_scale = randf_range(0.85, 1.05)
+		$AudioStreamPlayer2D.play()
 
 
 func push(dir = Vector2.ZERO):
 	var tween = get_tree().create_tween()
-	var target_dir = dir if dir else (player.position - position).normalized()
+	var fallback_pos = player.position if is_instance_valid(player) else (position + Vector2.RIGHT)
+	var target_dir = dir if dir != Vector2.ZERO else (fallback_pos - position).normalized()
 	var target =  target_dir * -1 * push_distance
 	tween.tween_property(self, "push_direction", target, 0.1)
 	tween.tween_property(self, "push_direction", Vector2.ZERO, 0.2)
 
 
-func death():
+func death(killed_by_weapon: bool = false):
+	if not active and health > 0:
+		return
 	active = false
 	speed = 0
+	aggro_target = null
 	remove_from_group("Blobs")
 	remove_from_group("Objects")
 	Data.request_camera_shake(0.45)
-	$AnimationPlayer.play("explode")
+	
+	if killed_by_weapon or (Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player) and position.distance_to(player.position) < 90.0):
+		drop_combat_loot()
+		
+	if has_node("AnimationPlayer"):
+		$AnimationPlayer.play("explode")
+	else:
+		queue_free()
+
+
+func drop_combat_loot() -> void:
+	var gold_bounty = 8
+	Data.change_gold(gold_bounty)
+	Data.spawn_floating_text("+%d G Bounty" % gold_bounty, global_position + Vector2(0, -16), Color(1.0, 0.85, 0.2))
+	
+	var drop_roll = randf()
+	if drop_roll < 0.40:
+		Data.change_item(Enum.Item.WOOD, 1)
+		Data.spawn_floating_text("+1 Wood", global_position + Vector2(10, -28), Color(0.85, 0.65, 0.35))
+	elif drop_roll < 0.65:
+		Data.change_item(Enum.Item.APPLE, 1)
+		Data.spawn_floating_text("+1 Apple", global_position + Vector2(-10, -28), Color(0.95, 0.3, 0.3))
 
 
 func hit(tool: Enum.Tool, dir = Vector2.ZERO):
 	if not active or health <= 0:
 		return
 	if tool == Enum.Tool.SWORD:
-		$FlashSprite2D.flash()
+		if has_node("FlashSprite2D"):
+			$FlashSprite2D.flash()
 		push(dir)
 		health -= 1
 		Data.request_camera_shake(0.3)
@@ -68,3 +137,5 @@ func hit(tool: Enum.Tool, dir = Vector2.ZERO):
 		if has_node("AudioStreamPlayer2D"):
 			$AudioStreamPlayer2D.pitch_scale = randf_range(1.2, 1.4)
 			$AudioStreamPlayer2D.play()
+		if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player):
+			aggro_target = player
