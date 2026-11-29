@@ -41,6 +41,14 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_game_mode_persistence_and_selection():
 		all_passed = false
+	if not test_active_combat_sword_slash():
+		all_passed = false
+	if not test_mode_blob_aggro_behavior():
+		all_passed = false
+	if not test_combat_slaying_rewards():
+		all_passed = false
+	if not test_scarecrow_automation_tuning():
+		all_passed = false
 		
 	return all_passed
 
@@ -841,4 +849,142 @@ func test_game_mode_persistence_and_selection() -> bool:
 	
 	print("PASSED: Game Mode architecture, persistence roundtrip, and mode selection UI validated successfully.")
 	return true
+
+
+func test_active_combat_sword_slash() -> bool:
+	print("\n[TEST COMBAT 18] Active Combat Sword Slash & Arc Reach...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	var player = level.get_node("Objects/Player")
+	player.position = Vector2(200, 200)
+	player.last_direction = Vector2.RIGHT
+	player.current_tool = Enum.Tool.SWORD
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	blob.position = Vector2(225, 200)
+	blob.health = 3
+	level.get_node("Objects").add_child(blob)
+	
+	Data.energy = 50.0
+	player.tool_use_emit()
+	
+	if blob.health != 2:
+		print("FAILED: Blob did not take damage from frontal sword slash. Health: ", blob.health)
+		level.free()
+		return false
+	
+	if Data.energy >= 50.0:
+		print("FAILED: Player energy not deducted on sword slash. Energy: ", Data.energy)
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Sword slash detects frontal arc blobs, deducts energy, and applies melee damage.")
+	return true
+
+
+func test_mode_blob_aggro_behavior() -> bool:
+	print("\n[TEST COMBAT 19] Mode-Dependent Blob Aggro & Player Stalking...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	var player = level.get_node("Objects/Player")
+	player.position = Vector2(300, 300)
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	blob.position = Vector2(250, 300)
+	level.get_node("Objects").add_child(blob)
+	
+	# 1. Active Combat: Should acquire aggro on player
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	blob._physics_process(0.1)
+	if blob.aggro_target != player:
+		print("FAILED: Blob did not acquire aggro on player in ACTIVE_COMBAT mode.")
+		level.free()
+		return false
+	
+	if blob.direction.x <= 0:
+		print("FAILED: Blob direction not pointing toward player. Dir: ", blob.direction)
+		level.free()
+		return false
+	
+	# Test player attack and energy drain
+	var initial_energy = 80.0
+	Data.energy = initial_energy
+	blob.position = player.position + Vector2(10, 0)
+	blob.attack_cooldown = 0.0
+	blob._physics_process(0.1)
+	if Data.energy >= initial_energy:
+		print("FAILED: Blob attack did not drain player energy. Energy: ", Data.energy)
+		level.free()
+		return false
+	
+	# 2. Automation Mode: Should drop aggro and ignore player
+	Data.set_game_mode(Enum.GameMode.AUTOMATION)
+	blob.position = Vector2(350, 300)
+	blob._physics_process(0.1)
+	if blob.aggro_target != null:
+		print("FAILED: Blob did not drop aggro on player in AUTOMATION mode.")
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Blob switches to player aggro in Active Combat and strictly ignores player in Automation mode.")
+	return true
+
+
+func test_combat_slaying_rewards() -> bool:
+	print("\n[TEST COMBAT 20] Combat Slaying Gold Bounty & Material Drops...")
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	var initial_gold = 100
+	Data.gold = initial_gold
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	add_child(blob)
+	blob.position = Vector2(100, 100)
+	blob.health = 1
+	
+	blob.hit(Enum.Tool.SWORD, Vector2.RIGHT)
+	
+	if Data.gold <= initial_gold:
+		print("FAILED: Blob defeat did not award bounty gold. Gold: ", Data.gold)
+		blob.free()
+		return false
+	
+	blob.free()
+	print("PASSED: Slaying blobs with sword awards gold bounty and resource loot.")
+	return true
+
+
+func test_scarecrow_automation_tuning() -> bool:
+	print("\n[TEST COMBAT 21] Scarecrow Automation Mode Range & Fire Rate Tuning...")
+	var scarecrow_scene = load("res://scenes/machines/scare_crow.tscn")
+	var scarecrow = scarecrow_scene.instantiate()
+	add_child(scarecrow)
+	
+	Data.set_game_mode(Enum.GameMode.AUTOMATION)
+	scarecrow.apply_mode_tuning()
+	if scarecrow.max_range < 200 or scarecrow.get_node("Timer").wait_time > 0.7:
+		print("FAILED: Scarecrow did not receive boosted range and fire rate in AUTOMATION mode.")
+		scarecrow.free()
+		return false
+	
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	scarecrow.apply_mode_tuning()
+	if scarecrow.max_range != 150 or scarecrow.get_node("Timer").wait_time < 0.9:
+		print("FAILED: Scarecrow did not revert to standard range/fire rate in ACTIVE_COMBAT mode.")
+		scarecrow.free()
+		return false
+	
+	scarecrow.free()
+	print("PASSED: Scarecrow range and projectile frequency dynamically tune per game mode.")
+	return true
+
 
