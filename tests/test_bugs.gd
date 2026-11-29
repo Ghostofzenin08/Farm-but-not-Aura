@@ -43,11 +43,16 @@ func _ready() -> void:
 	else:
 		failed += 1
 
+	if test_blob_night_combat_safety():
+		passed += 1
+	else:
+		failed += 1
+
 	var econ_test_script = load("res://tests/test_economy_persistence.gd")
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
 	if econ_test.run_all():
-		passed += 17
+		passed += 21
 	else:
 		failed += 1
 	econ_test.free()
@@ -302,4 +307,25 @@ func test_game_mode_safety_and_boundaries() -> bool:
 	
 	dialog.free()
 	print("PASSED: Game Mode boundary values, corrupt save resilience, and interactive dialog selection validated.")
+	return true
+
+
+func test_blob_night_combat_safety() -> bool:
+	print("\n[TEST 8] Blob Night Combat Target & Player Null Safety...")
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	add_child(blob)
+	
+	blob.player = null
+	blob.plant_target = null
+	
+	blob._physics_process(0.1)
+	blob.attack_player()
+	blob.hit(Enum.Tool.SWORD, Vector2.RIGHT)
+	blob.death(true)
+	
+	blob.free()
+	print("PASSED: Blob enemy handles null player/plant targets and transitions safely without crashing.")
 	return true
