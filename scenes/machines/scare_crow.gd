@@ -6,6 +6,20 @@ signal shoot_projectile(start_pos: Vector2, dir: Vector2)
 func setup(pos: Vector2i, level: Node2D, parent: Node2D):
 	super.setup(pos, level, parent)
 	connect("shoot_projectile", level.create_projectile)
+	apply_mode_tuning()
+
+
+func apply_mode_tuning() -> void:
+	if Data.game_mode == Enum.GameMode.AUTOMATION:
+		max_range = 220
+		if has_node("Timer"):
+			$Timer.wait_time = 0.65
+			$Timer.start()
+	else:
+		max_range = 150
+		if has_node("Timer"):
+			$Timer.wait_time = 1.0
+			$Timer.start()
 
 
 func _on_timer_timeout() -> void:
