@@ -119,12 +119,15 @@ func save_game(level: Node2D) -> bool:
 				m_type = int(Enum.Machine.FISHER)
 			elif machine.scene_file_path.contains("scare_crow"):
 				m_type = int(Enum.Machine.SCARECROW)
+			elif machine.scene_file_path.contains("fence"):
+				m_type = int(Enum.Machine.FENCE)
 			if m_type != -1:
 				save_dict["farm"]["machines"].append({
 					"type": m_type,
 					"pos_x": machine.position.x,
 					"pos_y": machine.position.y,
-					"coord": [machine.coord.x, machine.coord.y]
+					"coord": [machine.coord.x, machine.coord.y],
+					"tier": machine.tier if "tier" in machine else 1
 				})
 	
 	# Write JSON file
@@ -282,6 +285,12 @@ func load_game(level: Node2D) -> bool:
 				var machine = level.machine_scenes[m_type].instantiate()
 				var m_pos = Vector2i(int(m_info["pos_x"]), int(m_info["pos_y"]))
 				machine.setup(m_pos, level, objects_parent)
+				if m_info.has("tier") and "tier" in machine:
+					machine.tier = int(m_info["tier"])
+					if machine.has_method("update_visuals"):
+						machine.update_visuals()
+					elif machine.has_method("update_turret_visuals"):
+						machine.update_turret_visuals()
 	
 	game_loaded.emit()
 	print("[SaveManager] Game state loaded successfully.")
