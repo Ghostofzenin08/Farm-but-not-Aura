@@ -49,6 +49,14 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_scarecrow_automation_tuning():
 		all_passed = false
+	if not test_fence_placement_and_upgrade():
+		all_passed = false
+	if not test_spiked_barricade_contact_retaliation():
+		all_passed = false
+	if not test_scarecrow_dual_cannon_upgrade():
+		all_passed = false
+	if not test_enemy_archetypes_and_day_scaling():
+		all_passed = false
 		
 	return all_passed
 
@@ -985,6 +993,179 @@ func test_scarecrow_automation_tuning() -> bool:
 	
 	scarecrow.free()
 	print("PASSED: Scarecrow range and projectile frequency dynamically tune per game mode.")
+	return true
+
+
+func test_fence_placement_and_upgrade() -> bool:
+	print("\n[TEST BASE 22] Perimeter Fence Placement & Upgrade to Spiked Barricade...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.items[Enum.Item.WOOD] = 10
+	var player = level.get_node("Objects/Player")
+	var grass_cells = level.get_node("Layers/GrassLayer").get_used_cells()
+	var fence_tile = Vector2i(-1, -1)
+	for cell in grass_cells:
+		if level.can_build_machine(Enum.Machine.FENCE, cell):
+			fence_tile = cell
+			break
+	
+	if fence_tile == Vector2i(-1, -1):
+		print("FAILED: Could not find buildable grass tile for fence.")
+		level.free()
+		return false
+	
+	player.position = Vector2(fence_tile * Data.TILE_SIZE)
+	player.last_direction = Vector2.ZERO
+	player.current_state = Enum.State.BUILDING
+	player.current_machine = Enum.Machine.FENCE
+	
+	var can_build = level.can_build_machine(Enum.Machine.FENCE, fence_tile)
+	if not can_build:
+		print("FAILED: can_build_machine returned false for valid fence tile.")
+		level.free()
+		return false
+	
+	level._on_player_build(Enum.Machine.FENCE)
+	
+	if Data.items[Enum.Item.WOOD] != 8:
+		print("FAILED: Wood not deducted for fence placement. Remaining: ", Data.items[Enum.Item.WOOD])
+		level.free()
+		return false
+	
+	var fence_node = null
+	for m in level.get_tree().get_nodes_in_group("Fences"):
+		if is_instance_valid(m):
+			fence_node = m
+			break
+	
+	if fence_node == null:
+		print("FAILED: Fence was not placed in level Objects.")
+		level.free()
+		return false
+	
+	if fence_node.tier != 1 or fence_node.health != 6:
+		print("FAILED: Fence tier 1 stats incorrect. Tier: ", fence_node.tier, " HP: ", fence_node.health)
+		level.free()
+		return false
+	
+	var upgraded = fence_node.upgrade()
+	if not upgraded or fence_node.tier != 2 or fence_node.health != 12 or Data.items[Enum.Item.WOOD] != 4:
+		print("FAILED: Fence upgrade to Spiked Barricade failed. Tier: ", fence_node.tier, " Wood: ", Data.items[Enum.Item.WOOD])
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Fence places with wood deduction and upgrades to Tier 2 Spiked Barricade.")
+	return true
+
+
+func test_spiked_barricade_contact_retaliation() -> bool:
+	print("\n[TEST BASE 23] Spiked Barricade Retaliation Damage & Recoil...")
+	var fence_scene = load("res://scenes/machines/fence.tscn")
+	var fence = fence_scene.instantiate()
+	add_child(fence)
+	fence.position = Vector2(200, 200)
+	fence.tier = 2
+	fence.health = 12
+	fence.max_health = 12
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	blob.position = Vector2(212, 200)
+	blob.health = 3
+	add_child(blob)
+	
+	fence.damage(1, blob)
+	
+	if fence.health != 11:
+		print("FAILED: Fence health not decremented. HP: ", fence.health)
+		fence.free()
+		blob.free()
+		return false
+	
+	if blob.health >= 3:
+		print("FAILED: Attacking blob did not take contact recoil damage from Spiked Barricade. HP: ", blob.health)
+		fence.free()
+		blob.free()
+		return false
+	
+	fence.free()
+	blob.free()
+	print("PASSED: Tier 2 Spiked Barricade reflects damage back onto attacking enemies.")
+	return true
+
+
+func test_scarecrow_dual_cannon_upgrade() -> bool:
+	print("\n[TEST BASE 24] Scarecrow Dual-Cannon Upgrade & Multi-Shot...")
+	var scarecrow_scene = load("res://scenes/machines/scare_crow.tscn")
+	var scarecrow = scarecrow_scene.instantiate()
+	add_child(scarecrow)
+	
+	Data.gold = 50
+	var upgraded = scarecrow.upgrade_turret()
+	if not upgraded or scarecrow.tier != 2 or Data.gold != 25:
+		print("FAILED: Scarecrow upgrade_turret failed. Tier: ", scarecrow.tier, " Gold: ", Data.gold)
+		scarecrow.free()
+		return false
+	
+	var shots_fired = [0]
+	scarecrow.shoot_projectile.connect(func(_pos, _dir): shots_fired[0] += 1)
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	blob.position = scarecrow.position + Vector2(50, 0)
+	add_child(blob)
+	
+	scarecrow._on_timer_timeout()
+	if shots_fired[0] != 2:
+		print("FAILED: Dual-cannon scarecrow did not fire 2 projectiles! Count: ", shots_fired[0])
+		scarecrow.free()
+		blob.free()
+		return false
+	
+	scarecrow.free()
+	blob.free()
+	print("PASSED: Scarecrow upgrades to Dual-Cannon and fires alternating dual-barrel volleys.")
+	return true
+
+
+func test_enemy_archetypes_and_day_scaling() -> bool:
+	print("\n[TEST BASE 25] Enemy Archetypes (Speed Crawler & Armored Brute)...")
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	
+	# 1. Speed Crawler
+	var crawler = blob_scene.instantiate()
+	crawler.apply_blob_type(crawler.BlobType.SPEED_CRAWLER)
+	if crawler.speed < 35 or crawler.health != 1:
+		print("FAILED: Speed Crawler stats mismatch. Speed: ", crawler.speed, " HP: ", crawler.health)
+		crawler.free()
+		return false
+	crawler.free()
+	
+	# 2. Armored Brute
+	var brute = blob_scene.instantiate()
+	brute.apply_blob_type(brute.BlobType.ARMORED_BRUTE)
+	if brute.speed > 16 or brute.health != 7 or brute.push_distance > 50:
+		print("FAILED: Armored Brute stats mismatch. Speed: ", brute.speed, " HP: ", brute.health, " Push: ", brute.push_distance)
+		brute.free()
+		return false
+	
+	# 3. Armored Brute Slaying Bounty
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	var initial_gold = 50
+	Data.gold = initial_gold
+	add_child(brute)
+	brute.health = 1
+	brute.hit(Enum.Tool.SWORD, Vector2.RIGHT)
+	if Data.gold != initial_gold + 18:
+		print("FAILED: Armored Brute did not award 18 gold bounty. Got: ", Data.gold)
+		brute.free()
+		return false
+	brute.free()
+	
+	print("PASSED: Speed Crawler and Armored Brute archetypes have distinct speed, HP, and bounty profiles.")
 	return true
 
 
