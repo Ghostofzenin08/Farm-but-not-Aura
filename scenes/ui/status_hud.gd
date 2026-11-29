@@ -2,6 +2,8 @@ extends Control
 
 signal guide_requested
 
+@onready var mode_label: Label = $MarginContainer/PanelContainer/HBoxContainer/ModeBadge
+@onready var threat_label: Label = $MarginContainer/PanelContainer/HBoxContainer/ThreatLabel
 @onready var day_label: Label = $MarginContainer/PanelContainer/HBoxContainer/DayLabel
 @onready var gold_label: Label = $MarginContainer/PanelContainer/HBoxContainer/GoldLabel
 @onready var energy_label: Label = $MarginContainer/PanelContainer/HBoxContainer/EnergyLabel
@@ -11,12 +13,21 @@ func _ready() -> void:
 	Data.day_changed.connect(_on_day_changed)
 	Data.gold_changed.connect(_on_gold_changed)
 	Data.energy_changed.connect(_on_energy_changed)
+	Data.game_mode_changed.connect(_on_game_mode_changed)
 	if help_button:
 		help_button.pressed.connect(func(): guide_requested.emit())
 	update_display()
 
 
 func update_display() -> void:
+	if mode_label:
+		if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT:
+			mode_label.text = "[ COMBAT ]"
+			mode_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.2, 1))
+		else:
+			mode_label.text = "[ AUTOMATION ]"
+			mode_label.add_theme_color_override("font_color", Color(0.3, 0.9, 0.45, 1))
+	
 	if day_label:
 		day_label.text = "Day %d" % Data.day
 	if gold_label:
@@ -29,6 +40,25 @@ func update_display() -> void:
 			energy_label.add_theme_color_override("font_color", Color(0.9, 0.75, 0.2, 1))
 		else:
 			energy_label.add_theme_color_override("font_color", Color(0.9, 0.25, 0.25, 1))
+
+
+func set_threat_count(count: int, is_night: bool) -> void:
+	if not threat_label:
+		return
+	if count > 0:
+		threat_label.visible = true
+		threat_label.text = "⚔️ Blobs: %d" % count
+		threat_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3, 1.0))
+	elif is_night:
+		threat_label.visible = true
+		threat_label.text = "🛡️ Safe"
+		threat_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.5, 0.9))
+	else:
+		threat_label.visible = false
+
+
+func _on_game_mode_changed(_new_mode: int) -> void:
+	update_display()
 
 
 func _on_day_changed(_new_day: int) -> void:
