@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+enum BlobType {STANDARD, SPEED_CRAWLER, ARMORED_BRUTE}
+@export var blob_type: BlobType = BlobType.STANDARD
+
 var direction: Vector2
 var speed := 20
 var push_distance := 130
@@ -19,10 +22,37 @@ var attack_cooldown: float = 0.0
 
 @onready var player = get_tree().get_first_node_in_group('Player')
 
-func setup(start_pos, target, parent):
+func setup(start_pos, target, parent, type: BlobType = BlobType.STANDARD):
 	position = start_pos
 	parent.add_child(self)
 	plant_target = target
+	apply_blob_type(type)
+
+
+func apply_blob_type(type: BlobType) -> void:
+	blob_type = type
+	match blob_type:
+		BlobType.SPEED_CRAWLER:
+			speed = 38
+			aggro_speed = 46
+			push_distance = 150
+			health = 1
+			modulate = Color(1.0, 0.45, 0.85)
+			scale = Vector2(0.85, 0.85)
+		BlobType.ARMORED_BRUTE:
+			speed = 13
+			aggro_speed = 17
+			push_distance = 35
+			health = 7
+			modulate = Color(0.65, 0.70, 0.76)
+			scale = Vector2(1.25, 1.25)
+		BlobType.STANDARD:
+			speed = 20
+			aggro_speed = 30
+			push_distance = 130
+			health = 3
+			modulate = Color(1.0, 1.0, 1.0)
+			scale = Vector2(1.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -34,6 +64,12 @@ func _physics_process(delta: float) -> void:
 	
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group('Player')
+	
+	# Check for blocking fences
+	for fence in get_tree().get_nodes_in_group("Fences"):
+		if is_instance_valid(fence) and position.distance_to(fence.position) < 16.0 and attack_cooldown <= 0.0:
+			attack_fence(fence)
+			break
 	
 	# Evaluate mode-dependent aggro
 	if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player):
@@ -72,9 +108,10 @@ func attack_player() -> void:
 	if not is_instance_valid(player):
 		return
 	attack_cooldown = 1.2
-	Data.change_energy(-6.0)
+	var drain = 10.0 if blob_type == BlobType.ARMORED_BRUTE else 6.0
+	Data.change_energy(-drain)
 	Data.request_camera_shake(0.35)
-	Data.spawn_floating_text("-6 Energy", player.position + Vector2(0, -18), Color(1.0, 0.25, 0.25))
+	Data.spawn_floating_text("-%d Energy" % int(drain), player.position + Vector2(0, -18), Color(1.0, 0.25, 0.25))
 	var knock_dir = (player.position - position).normalized() if player.position != position else Vector2.UP
 	push(knock_dir * -1)
 	if has_node("AudioStreamPlayer2D"):
@@ -82,8 +119,21 @@ func attack_player() -> void:
 		$AudioStreamPlayer2D.play()
 
 
+func attack_fence(fence: Node2D) -> void:
+	attack_cooldown = 1.0
+	if fence.has_method("damage"):
+		var dmg = 2 if blob_type == BlobType.ARMORED_BRUTE else 1
+		fence.damage(dmg, self)
+	if has_node("AudioStreamPlayer2D"):
+		$AudioStreamPlayer2D.pitch_scale = randf_range(0.9, 1.1)
+		$AudioStreamPlayer2D.play()
+
+
 func push(dir = Vector2.ZERO):
-	var tween = get_tree().create_tween()
+	var tree = get_tree()
+	if not tree:
+		return
+	var tween = tree.create_tween()
 	var fallback_pos = player.position if is_instance_valid(player) else (position + Vector2.RIGHT)
 	var target_dir = dir if dir != Vector2.ZERO else (fallback_pos - position).normalized()
 	var target =  target_dir * -1 * push_distance
@@ -112,16 +162,25 @@ func death(killed_by_weapon: bool = false):
 
 func drop_combat_loot() -> void:
 	var gold_bounty = 8
+	if blob_type == BlobType.SPEED_CRAWLER:
+		gold_bounty = 10
+	elif blob_type == BlobType.ARMORED_BRUTE:
+		gold_bounty = 18
+	
 	Data.change_gold(gold_bounty)
 	Data.spawn_floating_text("+%d G Bounty" % gold_bounty, global_position + Vector2(0, -16), Color(1.0, 0.85, 0.2))
 	
-	var drop_roll = randf()
-	if drop_roll < 0.40:
-		Data.change_item(Enum.Item.WOOD, 1)
-		Data.spawn_floating_text("+1 Wood", global_position + Vector2(10, -28), Color(0.85, 0.65, 0.35))
-	elif drop_roll < 0.65:
-		Data.change_item(Enum.Item.APPLE, 1)
-		Data.spawn_floating_text("+1 Apple", global_position + Vector2(-10, -28), Color(0.95, 0.3, 0.3))
+	if blob_type == BlobType.ARMORED_BRUTE:
+		Data.change_item(Enum.Item.WOOD, 2)
+		Data.spawn_floating_text("+2 Wood", global_position + Vector2(10, -28), Color(0.85, 0.65, 0.35))
+	else:
+		var drop_roll = randf()
+		if drop_roll < 0.40:
+			Data.change_item(Enum.Item.WOOD, 1)
+			Data.spawn_floating_text("+1 Wood", global_position + Vector2(10, -28), Color(0.85, 0.65, 0.35))
+		elif drop_roll < 0.65:
+			Data.change_item(Enum.Item.APPLE, 1)
+			Data.spawn_floating_text("+1 Apple", global_position + Vector2(-10, -28), Color(0.95, 0.3, 0.3))
 
 
 func hit(tool: Enum.Tool, dir = Vector2.ZERO):
