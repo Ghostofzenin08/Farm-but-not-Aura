@@ -57,6 +57,14 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_enemy_archetypes_and_day_scaling():
 		all_passed = false
+	if not test_sprinkler_tier2_fertilizer_upgrade():
+		all_passed = false
+	if not test_machine_workshop_ui_repair_and_upgrade():
+		all_passed = false
+	if not test_night_wave_rhythm_and_banner():
+		all_passed = false
+	if not test_day5_gargantuan_boss_encounter():
+		all_passed = false
 		
 	return all_passed
 
@@ -1166,6 +1174,161 @@ func test_enemy_archetypes_and_day_scaling() -> bool:
 	brute.free()
 	
 	print("PASSED: Speed Crawler and Armored Brute archetypes have distinct speed, HP, and bounty profiles.")
+	return true
+
+
+func test_sprinkler_tier2_fertilizer_upgrade() -> bool:
+	print("\n[TEST WORKSHOP 26] Sprinkler Tier 2 Fertilizer Infusion & 5x5 Watering...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	var sprinkler_scene = load("res://scenes/machines/sprinkler.tscn")
+	var sprinkler = sprinkler_scene.instantiate()
+	var center_coord = Vector2i(20, 20)
+	sprinkler.setup(center_coord * Data.TILE_SIZE, level, level.get_node("Objects"))
+	
+	Data.gold = 30
+	var upgraded = sprinkler.upgrade_sprinkler()
+	if not upgraded or sprinkler.tier != 2 or Data.gold != 5:
+		print("FAILED: Sprinkler upgrade_sprinkler failed. Tier: ", sprinkler.tier, " Gold: ", Data.gold)
+		level.free()
+		return false
+	
+	var soil_layer = level.get_node("Layers/SoilLayer")
+	var water_layer = level.get_node("Layers/SoilWaterLayer")
+	var outer_tile = center_coord + Vector2i(2, 2)
+	soil_layer.set_cells_terrain_connect([outer_tile], 0, 0)
+	water_layer.clear()
+	
+	level.water_plants(center_coord, 2, true)
+	if not (outer_tile in water_layer.get_used_cells()):
+		print("FAILED: Tier 2 Sprinkler did not water 5x5 outer tile ", outer_tile)
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Sprinkler upgrades to Tier 2 Fertilizer Infusion and waters 5x5 area.")
+	return true
+
+
+func test_machine_workshop_ui_repair_and_upgrade() -> bool:
+	print("\n[TEST WORKSHOP 27] MachineWorkshopUI Repair & Upgrade Controls...")
+	var workshop_scene = load("res://scenes/ui/machine_workshop_ui.tscn")
+	var workshop = workshop_scene.instantiate()
+	add_child(workshop)
+	
+	var fence_scene = load("res://scenes/machines/fence.tscn")
+	var fence = fence_scene.instantiate()
+	add_child(fence)
+	fence.health = 2
+	fence.max_health = 6
+	fence.tier = 1
+	
+	Data.items[Enum.Item.WOOD] = 6
+	workshop.inspect_machine(fence)
+	
+	if not workshop.visible or workshop.repair_button.disabled:
+		print("FAILED: MachineWorkshopUI did not enable repair for damaged fence.")
+		workshop.free()
+		fence.free()
+		return false
+	
+	workshop._on_repair_pressed()
+	if fence.health != 6 or Data.items[Enum.Item.WOOD] != 5:
+		print("FAILED: Workshop repair did not restore HP or deduct Wood. HP: ", fence.health, " Wood: ", Data.items[Enum.Item.WOOD])
+		workshop.free()
+		fence.free()
+		return false
+	
+	workshop._on_upgrade_pressed()
+	if fence.tier != 2 or Data.items[Enum.Item.WOOD] != 1:
+		print("FAILED: Workshop upgrade did not promote Fence to Tier 2. Tier: ", fence.tier, " Wood: ", Data.items[Enum.Item.WOOD])
+		workshop.free()
+		fence.free()
+		return false
+	
+	workshop.free()
+	fence.free()
+	print("PASSED: MachineWorkshopUI inspects, repairs, and upgrades deployed machines.")
+	return true
+
+
+func test_night_wave_rhythm_and_banner() -> bool:
+	print("\n[TEST WAVE 28] Night Wave Rhythm & Threat Banner...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.set_day(2)
+	Data.set_game_mode(Enum.GameMode.AUTOMATION)
+	level.current_wave_phase = 0
+	
+	level.update_night_wave_phase(0.62)
+	var hud = level.get_node("Overlay/CanvasLayer/StatusHUD")
+	if level.current_wave_phase != 1 or not hud.wave_banner.visible:
+		print("FAILED: Dusk Warning wave phase or banner did not trigger.")
+		level.free()
+		return false
+	
+	level.update_night_wave_phase(0.80)
+	if level.current_wave_phase != 2 or level.get_node("Timers/BlobTimer").wait_time != 13.0:
+		print("FAILED: Midnight Surge wave phase or spawn timer tightening failed.")
+		level.free()
+		return false
+	
+	level.update_night_wave_phase(0.94)
+	if level.current_wave_phase != 3:
+		print("FAILED: Dawn Repel wave phase did not trigger.")
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Night Wave phases transition cleanly with threat banners and surge pacing.")
+	return true
+
+
+func test_day5_gargantuan_boss_encounter() -> bool:
+	print("\n[TEST BOSS 29] Day 5 Gargantuan Boss Encounter & Loot...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.set_day(5)
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	level.current_wave_phase = 0
+	level.boss_spawned_today = false
+	
+	level.update_night_wave_phase(0.80)
+	if not level.boss_spawned_today:
+		print("FAILED: Gargantuan Boss did not spawn on Day 5 Midnight Surge.")
+		level.free()
+		return false
+	
+	var boss = null
+	for b in level.get_tree().get_nodes_in_group("Blobs"):
+		if is_instance_valid(b) and b.blob_type == b.BlobType.GARGANTUAN_BOSS:
+			boss = b
+			break
+	
+	if boss == null or boss.health != 18:
+		print("FAILED: Gargantuan Boss missing or wrong HP.")
+		level.free()
+		return false
+	
+	Data.gold = 10
+	Data.items[Enum.Item.WOOD] = 0
+	Data.items[Enum.Item.APPLE] = 0
+	boss.health = 1
+	boss.hit(Enum.Tool.SWORD, Vector2.RIGHT)
+	
+	if Data.gold != 60 or Data.items[Enum.Item.WOOD] != 4 or Data.items[Enum.Item.APPLE] != 2:
+		print("FAILED: Gargantuan Boss bounty mismatch. Gold: ", Data.gold, " Wood: ", Data.items[Enum.Item.WOOD], " Apple: ", Data.items[Enum.Item.APPLE])
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Day 5 Gargantuan Boss spawns on Midnight Surge and awards boss bounty.")
 	return true
 
 
