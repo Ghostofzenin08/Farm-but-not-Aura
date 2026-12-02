@@ -14,6 +14,7 @@ const PAGES = [
 			{"key": "C", "desc": "Cycle seed type when Seeds tool is equipped"},
 			{"key": "F", "desc": "Eat an Apple from inventory to restore +25 Energy"},
 			{"key": "M", "desc": "Cycle blueprints for farm automation machines"},
+			{"key": "U", "desc": "Inspect nearby machine to repair or upgrade in Workshop"},
 			{"key": "H", "desc": "Toggle this Farmer's Handbook anytime"},
 			{"key": "Esc", "desc": "Close open shops or menus"}
 		]
@@ -45,7 +46,9 @@ const PAGES = [
 			{"key": "Eating Food", "desc": "Press F to eat apples gathered from trees for quick stamina (+25)."},
 			{"key": "Defense Modes", "desc": "Automation: machines protect crops. Active Combat: fight directly with sword!"},
 			{"key": "Sword Combat", "desc": "Equip Sword (Q/E) and press Space to slash! Direct kills award gold bounty & materials."},
-			{"key": "Base Fortifications", "desc": "Press M to place Fences (2 Wood). Upgrade to Spiked Barricades (4 Wood) or Dual Turrets (25 Gold)!"},
+			{"key": "Base Fortifications", "desc": "Press M to place Fences (2 Wood). Press U near machines to Repair or Upgrade!"},
+			{"key": "Fertilizer Sprinkler", "desc": "Upgrade Sprinklers (25 Gold) for 5x5 watering and crop growth boost!"},
+			{"key": "Night Waves & Boss", "desc": "Survive Dusk Warning, Midnight Surge, and Day 5+ Gargantuan Bosses!"},
 			{"key": "Night Blobs", "desc": "Slime blobs attack after dusk. In Combat mode, blobs track and attack the player!"},
 			{"key": "Sleep to Save", "desc": "Walk up to the Bed inside your farmhouse and press Space to sleep."},
 			{"key": "Full Recovery", "desc": "Sleeping in bed saves your game and restores your energy to 100%!"}
