@@ -12,6 +12,8 @@ var machine_scenes = {
 	Enum.Machine.FISHER: preload("res://scenes/machines/fisher.tscn"),
 	Enum.Machine.FENCE: preload("res://scenes/machines/fence.tscn")}
 var used_cells: Array[Vector2i]
+var current_wave_phase: int = 0
+var boss_spawned_today: bool = false
 var raining: bool:
 	set(value):
 		raining = value
@@ -153,6 +155,11 @@ func can_build_machine(m_type: int, tile: Vector2i) -> bool:
 func _on_player_build(current_machine: int) -> void:
 	var machine_pos = player.get_machine_coord()
 	var machine_tile = Vector2i(floor(float(machine_pos.x) / Data.TILE_SIZE), floor(float(machine_pos.y) / Data.TILE_SIZE))
+	if current_machine != Enum.Machine.DELETE:
+		for existing in get_tree().get_nodes_in_group('Machines'):
+			if is_instance_valid(existing) and existing.get("coord") == machine_tile:
+				open_machine_workshop(existing)
+				return
 	if not can_build_machine(current_machine, machine_tile):
 		return
 	if current_machine == Enum.Machine.FENCE:
@@ -218,6 +225,9 @@ func _ready() -> void:
 	var guide_ui = $Overlay/CanvasLayer.get_node_or_null("TutorialGuideUI")
 	if guide_ui and not guide_ui.close.is_connected(_on_tutorial_guide_close):
 		guide_ui.close.connect(_on_tutorial_guide_close)
+	var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
+	if workshop_ui and not workshop_ui.close.is_connected(_on_machine_workshop_close):
+		workshop_ui.close.connect(_on_machine_workshop_close)
 	var quest_hud = $Overlay/CanvasLayer.get_node_or_null("TutorialQuestHUD")
 	if quest_hud and not quest_hud.guide_requested.is_connected(open_tutorial_guide):
 		quest_hud.guide_requested.connect(open_tutorial_guide)
@@ -275,12 +285,48 @@ func _process(_delta: float) -> void:
 					else:
 						tile_cursor.set_cursor_style(Color(0.8, 0.8, 0.8, 0.4), Color(0.8, 0.8, 0.8, 0.1))
 
-	# status HUD threat update
+	# status HUD threat update & wave rhythm
+	update_night_wave_phase(daytime_point)
 	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
 	if status_hud and status_hud.has_method("set_threat_count"):
 		var blob_count = get_tree().get_nodes_in_group('Blobs').size()
-		var is_night = daytime_point >= 0.65
+		var is_night = daytime_point >= 0.60
 		status_hud.set_threat_count(blob_count, is_night)
+
+
+func update_night_wave_phase(daytime_point: float) -> void:
+	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
+	if daytime_point >= 0.92 and current_wave_phase < 3:
+		current_wave_phase = 3
+		$Timers/BlobTimer.wait_time = 14.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 22.0
+		if status_hud and status_hud.has_method("show_wave_banner"):
+			status_hud.show_wave_banner("DAWN REPEL: Hold the Line!", Color(0.45, 0.85, 1.0))
+	elif daytime_point >= 0.78 and current_wave_phase < 2:
+		current_wave_phase = 2
+		$Timers/BlobTimer.wait_time = 9.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 13.0
+		if status_hud and status_hud.has_method("show_wave_banner"):
+			status_hud.show_wave_banner("MIDNIGHT SURGE!", Color(1.0, 0.35, 0.2))
+		if Data.day % 5 == 0 and not boss_spawned_today:
+			spawn_boss_blob()
+	elif daytime_point >= 0.60 and current_wave_phase < 1:
+		current_wave_phase = 1
+		if status_hud and status_hud.has_method("show_wave_banner"):
+			status_hud.show_wave_banner("DUSK WARNING: Blobs Approaching!", Color(1.0, 0.75, 0.25))
+
+
+func spawn_boss_blob() -> Node:
+	boss_spawned_today = true
+	var boss = blob_scene.instantiate()
+	var spawn_nodes = $BlobSpawnPositions.get_children()
+	var pos = spawn_nodes.pick_random().position if spawn_nodes.size() > 0 else Vector2(200, 200)
+	var plants = get_tree().get_nodes_in_group('Plants')
+	var target = plants.pick_random() if plants.size() > 0 else null
+	boss.setup(pos, target, $Objects, boss.BlobType.GARGANTUAN_BOSS)
+	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
+	if status_hud and status_hud.has_method("show_wave_banner"):
+		status_hud.show_wave_banner("BOSS INBOUND: Gargantuan Blob!", Color(1.0, 0.2, 0.3))
+	Data.request_camera_shake(0.35)
+	return boss
 
 func day_restart():
 	var tween = create_tween()
@@ -315,6 +361,8 @@ func level_reset():
 	$Overlay/CanvasLayer/PlantInfoContainer.update_all()
 	
 	$Timers/DayTimer.start()
+	current_wave_phase = 0
+	boss_spawned_today = false
 	$Timers/BlobTimer.wait_time = 14.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 22.0
 	for blob in get_tree().get_nodes_in_group('Blobs'):
 		if is_instance_valid(blob):
@@ -341,15 +389,20 @@ func create_projectile(start_pos: Vector2, dir: Vector2):
 	$Objects.add_child(projectile)
 
 
-func water_plants(coord: Vector2i):
-	const SOIL_DIRECTIONS = [
-		Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1),
-		Vector2i(-1,  0),Vector2i(1,0), Vector2i(-1,  1), 
-		Vector2i(0,  1), Vector2i(1,  1)]
-	for dir in SOIL_DIRECTIONS:
-		var cell = coord + dir
-		if cell in $Layers/SoilLayer.get_used_cells():
-			$Layers/SoilWaterLayer.set_cell(cell, 0, Vector2i(randi_range(0,2),0))
+func water_plants(coord: Vector2i, radius: int = 1, fertilize: bool = false):
+	var soil_cells = $Layers/SoilLayer.get_used_cells()
+	for dx in range(-radius, radius + 1):
+		for dy in range(-radius, radius + 1):
+			if dx == 0 and dy == 0:
+				continue
+			var cell = coord + Vector2i(dx, dy)
+			if cell in soil_cells:
+				$Layers/SoilWaterLayer.set_cell(cell, 0, Vector2i(randi_range(0,2),0))
+	if fertilize:
+		for plant in get_tree().get_nodes_in_group('Plants'):
+			if is_instance_valid(plant) and abs(plant.coord.x - coord.x) <= radius and abs(plant.coord.y - coord.y) <= radius:
+				if plant.res and not plant.res.get_complete():
+					plant.res.age = minf(float(plant.res.h_frames), plant.res.age + 0.15)
 
 
 func _on_blob_timer_timeout() -> void:
@@ -399,6 +452,35 @@ func _on_tutorial_guide_close():
 	if guide_ui:
 		guide_ui.hide()
 	player.current_state = Enum.State.DEFAULT
+
+
+func open_machine_workshop(machine: Node) -> void:
+	var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
+	if workshop_ui and is_instance_valid(machine):
+		workshop_ui.inspect_machine(machine)
+		player.current_state = Enum.State.SHOP
+
+
+func _on_machine_workshop_close() -> void:
+	var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
+	if workshop_ui:
+		workshop_ui.hide()
+	player.current_state = Enum.State.DEFAULT
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_U:
+		if player.current_state == Enum.State.DEFAULT:
+			var nearest_machine: Node = null
+			var min_dist: float = 28.0
+			for machine in get_tree().get_nodes_in_group("Machines"):
+				if is_instance_valid(machine):
+					var d = machine.position.distance_to(player.position)
+					if d <= min_dist:
+						min_dist = d
+						nearest_machine = machine
+			if nearest_machine:
+				open_machine_workshop(nearest_machine)
 
 
 func _on_floating_text_requested(text: String, world_pos: Vector2, color: Color) -> void:
