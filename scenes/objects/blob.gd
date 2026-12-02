@@ -27,6 +27,9 @@ func setup(start_pos, target, parent, type: BlobType = BlobType.STANDARD):
 	parent.add_child(self)
 	plant_target = target
 	apply_blob_type(type)
+	if type == BlobType.GARGANTUAN_BOSS and has_node("AudioStreamPlayer2D"):
+		$AudioStreamPlayer2D.pitch_scale = 0.55
+		$AudioStreamPlayer2D.play()
 
 
 func apply_blob_type(type: BlobType) -> void:
@@ -109,6 +112,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if position.distance_to(plant_target.position) < 10 and active:
 			plant_target.damage()
+			Data.crops_lost_today += 1
 			active = false
 			death(false)
 	else:
@@ -214,11 +218,16 @@ func hit(tool: Enum.Tool, dir = Vector2.ZERO):
 		if has_node("FlashSprite2D"):
 			$FlashSprite2D.flash()
 		push(dir)
-		health -= 1
-		Data.request_camera_shake(0.3)
-		Data.spawn_floating_text("-1", global_position + Vector2(0, -12), Color(1.0, 0.35, 0.2))
+		var sword_dmg = 2 if Data.sword_tier >= 2 else 1
+		health -= sword_dmg
+		Data.request_camera_shake(0.4 if blob_type == BlobType.GARGANTUAN_BOSS else 0.3)
+		Data.spawn_floating_text("-%d" % sword_dmg, global_position + Vector2(0, -12), Color(1.0, 0.35, 0.2))
+		if blob_type == BlobType.GARGANTUAN_BOSS and is_inside_tree():
+			var pulse = create_tween()
+			scale = Vector2(1.88, 1.88)
+			pulse.tween_property(self, "scale", Vector2(1.75, 1.75), 0.12)
 		if has_node("AudioStreamPlayer2D"):
-			$AudioStreamPlayer2D.pitch_scale = randf_range(1.2, 1.4)
+			$AudioStreamPlayer2D.pitch_scale = randf_range(0.65, 0.8) if blob_type == BlobType.GARGANTUAN_BOSS else randf_range(1.2, 1.4)
 			$AudioStreamPlayer2D.play()
 		if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player):
 			aggro_target = player
