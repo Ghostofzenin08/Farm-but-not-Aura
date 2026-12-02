@@ -10,6 +10,7 @@ signal guide_requested
 @onready var help_button: Button = $MarginContainer/PanelContainer/HBoxContainer/HelpButton
 @onready var wave_banner: PanelContainer = $WaveBanner
 @onready var wave_label: Label = $WaveBanner/WaveLabel
+@onready var workshop_prompt: PanelContainer = $WorkshopPrompt
 
 var _banner_tween: Tween = null
 
@@ -75,6 +76,11 @@ func show_wave_banner(banner_text: String, accent_color: Color = Color(1.0, 0.75
 		_banner_tween.tween_interval(3.0)
 		_banner_tween.tween_property(wave_banner, "modulate:a", 0.0, 0.8)
 		_banner_tween.tween_callback(func(): wave_banner.visible = false)
+
+
+func set_workshop_prompt_visible(show_prompt: bool) -> void:
+	if workshop_prompt:
+		workshop_prompt.visible = show_prompt
 
 
 func _on_game_mode_changed(_new_mode: int) -> void:
