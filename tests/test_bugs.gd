@@ -53,11 +53,16 @@ func _ready() -> void:
 	else:
 		failed += 1
 
+	if test_sprinkler_tier_and_fence_health_persistence():
+		passed += 1
+	else:
+		failed += 1
+
 	var econ_test_script = load("res://tests/test_economy_persistence.gd")
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
 	if econ_test.run_all():
-		passed += 25
+		passed += 29
 	else:
 		failed += 1
 	econ_test.free()
@@ -397,5 +402,66 @@ func test_fence_and_turret_save_roundtrip() -> bool:
 	level.free()
 	SaveManager.delete_save()
 	print("PASSED: Fences and upgraded turret tiers persist cleanly through save/load cycles.")
+	return true
+
+
+func test_sprinkler_tier_and_fence_health_persistence() -> bool:
+	print("\n[TEST 10] Sprinkler Tier 2 & Damaged Fence Health Persistence...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	var objects = level.get_node("Objects")
+	var sprinkler_scene = load("res://scenes/machines/sprinkler.tscn")
+	var sprinkler = sprinkler_scene.instantiate()
+	sprinkler.setup(Vector2i(14, 14) * Data.TILE_SIZE, level, objects)
+	sprinkler.tier = 2
+	
+	var fence_scene = load("res://scenes/machines/fence.tscn")
+	var fence = fence_scene.instantiate()
+	fence.setup(Vector2i(15, 15) * Data.TILE_SIZE, level, objects)
+	fence.tier = 2
+	fence.max_health = 12
+	fence.health = 7
+	
+	var saved = SaveManager.save_game(level)
+	if not saved:
+		print("FAILED: SaveManager.save_game failed.")
+		level.free()
+		return false
+	
+	sprinkler.queue_free()
+	fence.queue_free()
+	
+	var loaded = SaveManager.load_game(level)
+	if not loaded:
+		print("FAILED: SaveManager.load_game failed.")
+		level.free()
+		return false
+	
+	var restored_sprinkler = null
+	var restored_fence = null
+	for m in level.get_tree().get_nodes_in_group("Machines"):
+		if is_instance_valid(m):
+			if m.scene_file_path.contains("sprinkler"):
+				restored_sprinkler = m
+			elif m.is_in_group("Fences") or m.scene_file_path.contains("fence"):
+				restored_fence = m
+	
+	if restored_sprinkler == null or restored_sprinkler.tier != 2:
+		print("FAILED: Restored sprinkler missing or did not preserve Tier 2.")
+		level.free()
+		SaveManager.delete_save()
+		return false
+	
+	if restored_fence == null or restored_fence.health != 7:
+		print("FAILED: Restored fence missing or did not preserve damaged health (expected 7).")
+		level.free()
+		SaveManager.delete_save()
+		return false
+	
+	level.free()
+	SaveManager.delete_save()
+	print("PASSED: Tier 2 Sprinkler and Fence integrity persist cleanly across save/load.")
 	return true
 
