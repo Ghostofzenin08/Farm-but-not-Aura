@@ -95,6 +95,28 @@ text = "Upgrade"
 layout_mode = 2
 text = "Dismantle Machine"
 
+[node name="GearSeparator" type="HSeparator" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="GearBox" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="GearTitle" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/GearBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Farmer Gear Upgrades"
+horizontal_alignment = 1
+
+[node name="SwordUpgradeButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/GearBox"]
+layout_mode = 2
+text = "Tempered Sword T2 (30G, 3 Wood)"
+
+[node name="FarmingUpgradeButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/GearBox"]
+layout_mode = 2
+text = "Steel Hoe & Can T2 (25G, 2 Wood)"
+
 [node name="CloseButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "Close"
