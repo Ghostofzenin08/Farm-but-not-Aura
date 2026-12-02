@@ -45,6 +45,9 @@ func save_game(level: Node2D) -> bool:
 			"max_energy": Data.max_energy,
 			"tutorial_step": Data.tutorial_step,
 			"tutorial_completed": Data.tutorial_completed,
+			"sword_tier": Data.sword_tier,
+			"farming_tier": Data.farming_tier,
+			"clean_night_streak": Data.clean_night_streak,
 			"forecast_rain": Data.forecast_rain,
 			"game_mode": int(Data.game_mode),
 			"unlocked_styles": Data.unlocked_styles.duplicate(),
@@ -175,6 +178,9 @@ func load_game(level: Node2D) -> bool:
 	Data.energy_changed.emit(Data.energy, Data.max_energy)
 	Data.tutorial_step = int(g_data.get("tutorial_step", 0))
 	Data.tutorial_completed = bool(g_data.get("tutorial_completed", false))
+	Data.sword_tier = int(g_data.get("sword_tier", 1))
+	Data.farming_tier = int(g_data.get("farming_tier", 1))
+	Data.clean_night_streak = int(g_data.get("clean_night_streak", 0))
 	Data.forecast_rain = bool(g_data.get("forecast_rain", false))
 	var raw_mode = g_data.get("game_mode", Enum.GameMode.AUTOMATION)
 	var resolved_mode: Enum.GameMode = Enum.GameMode.AUTOMATION
