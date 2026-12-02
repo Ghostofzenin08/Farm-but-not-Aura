@@ -58,11 +58,16 @@ func _ready() -> void:
 	else:
 		failed += 1
 
+	if test_tool_tiers_and_streak_save_roundtrip():
+		passed += 1
+	else:
+		failed += 1
+
 	var econ_test_script = load("res://tests/test_economy_persistence.gd")
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
 	if econ_test.run_all():
-		passed += 29
+		passed += 32
 	else:
 		failed += 1
 	econ_test.free()
@@ -463,5 +468,44 @@ func test_sprinkler_tier_and_fence_health_persistence() -> bool:
 	level.free()
 	SaveManager.delete_save()
 	print("PASSED: Tier 2 Sprinkler and Fence integrity persist cleanly across save/load.")
+	return true
+
+
+func test_tool_tiers_and_streak_save_roundtrip() -> bool:
+	print("\n[TEST 11] Tool Tiers & Clean Night Streak Save/Load Roundtrip...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.sword_tier = 2
+	Data.farming_tier = 2
+	Data.clean_night_streak = 4
+	
+	if not SaveManager.save_game(level):
+		print("FAILED: SaveManager.save_game failed.")
+		level.free()
+		return false
+	
+	Data.sword_tier = 1
+	Data.farming_tier = 1
+	Data.clean_night_streak = 0
+	
+	if not SaveManager.load_game(level):
+		print("FAILED: SaveManager.load_game failed.")
+		level.free()
+		return false
+	
+	if Data.sword_tier != 2 or Data.farming_tier != 2 or Data.clean_night_streak != 4:
+		print("FAILED: Restored tool tiers or streak mismatch. Sword: ", Data.sword_tier, " Farming: ", Data.farming_tier, " Streak: ", Data.clean_night_streak)
+		level.free()
+		SaveManager.delete_save()
+		return false
+	
+	Data.sword_tier = 1
+	Data.farming_tier = 1
+	Data.clean_night_streak = 0
+	level.free()
+	SaveManager.delete_save()
+	print("PASSED: Tool tiers and clean night streak persist cleanly through save/load.")
 	return true
 
