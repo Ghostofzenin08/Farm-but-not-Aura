@@ -76,6 +76,16 @@ func upgrade() -> bool:
 	return false
 
 
+func repair() -> bool:
+	if health < max_health and Data.items.get(Enum.Item.WOOD, 0) >= 1:
+		Data.change_item(Enum.Item.WOOD, -1)
+		health = mini(max_health, health + 4)
+		update_visuals()
+		Data.spawn_floating_text("Repaired! (%d/%d)" % [health, max_health], position + Vector2(0, -18), Color(0.35, 0.9, 0.45))
+		return true
+	return false
+
+
 func update_visuals() -> void:
 	queue_redraw()
 
