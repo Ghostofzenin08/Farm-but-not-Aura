@@ -86,7 +86,27 @@ func display_summary(settlement: Dictionary, day_number: int) -> void:
 			
 			breakdown_container.add_child(row)
 	
-	var total = int(settlement.get("total", 0))
+	var wave_bonus = int(settlement.get("wave_bonus", 0))
+	var streak = int(settlement.get("streak", 0))
+	if wave_bonus > 0:
+		var bonus_row = HBoxContainer.new()
+		bonus_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		bonus_row.add_theme_constant_override("separation", 16)
+		
+		var bonus_name = Label.new()
+		bonus_name.text = "Night Defense Bonus (Streak x%d)" % streak
+		bonus_name.add_theme_font_size_override("font_size", 16)
+		bonus_name.add_theme_color_override("font_color", Color(0.95, 0.8, 0.2, 1))
+		bonus_row.add_child(bonus_name)
+		
+		var bonus_val = Label.new()
+		bonus_val.text = "+%d G" % wave_bonus
+		bonus_val.add_theme_font_size_override("font_size", 16)
+		bonus_val.add_theme_color_override("font_color", Color(0.2, 0.85, 0.35, 1))
+		bonus_row.add_child(bonus_val)
+		breakdown_container.add_child(bonus_row)
+	
+	var total = int(settlement.get("total", 0)) + wave_bonus
 	total_earned_label.text = "Total Overnight Profit: +%d G" % total
 	current_gold_label.text = "Current Balance: %d G" % int(settlement.get("current_gold", Data.gold))
 	
