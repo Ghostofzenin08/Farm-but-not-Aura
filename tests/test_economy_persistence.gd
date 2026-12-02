@@ -65,6 +65,12 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_day5_gargantuan_boss_encounter():
 		all_passed = false
+	if not test_tool_progression_upgrades_and_combat_damage():
+		all_passed = false
+	if not test_night_defense_streak_and_summary_bonus():
+		all_passed = false
+	if not test_workshop_gear_mode_and_proximity_prompt():
+		all_passed = false
 		
 	return all_passed
 
@@ -1329,6 +1335,114 @@ func test_day5_gargantuan_boss_encounter() -> bool:
 	
 	level.free()
 	print("PASSED: Day 5 Gargantuan Boss spawns on Midnight Surge and awards boss bounty.")
+	return true
+
+
+func test_tool_progression_upgrades_and_combat_damage() -> bool:
+	print("\n[TEST GEAR 30] Sword & Farming Tool Progression Upgrades...")
+	Data.sword_tier = 1
+	Data.farming_tier = 1
+	Data.gold = 60
+	Data.items[Enum.Item.WOOD] = 5
+	
+	if not Data.upgrade_sword() or Data.sword_tier != 2 or Data.gold != 30 or Data.items[Enum.Item.WOOD] != 2:
+		print("FAILED: Data.upgrade_sword failed. Tier: ", Data.sword_tier, " Gold: ", Data.gold, " Wood: ", Data.items[Enum.Item.WOOD])
+		return false
+	
+	if not Data.upgrade_farming_tools() or Data.farming_tier != 2 or Data.gold != 5 or Data.items[Enum.Item.WOOD] != 0:
+		print("FAILED: Data.upgrade_farming_tools failed. Tier: ", Data.farming_tier, " Gold: ", Data.gold, " Wood: ", Data.items[Enum.Item.WOOD])
+		return false
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	add_child(blob)
+	blob.health = 5
+	blob.hit(Enum.Tool.SWORD, Vector2.RIGHT)
+	if blob.health != 3:
+		print("FAILED: Tier 2 Sword did not deal 2 damage! Remaining HP: ", blob.health)
+		blob.free()
+		Data.sword_tier = 1
+		Data.farming_tier = 1
+		return false
+	
+	blob.free()
+	Data.sword_tier = 1
+	Data.farming_tier = 1
+	print("PASSED: Sword and Farming Tool Tier 2 upgrades deduct cost and boost combat damage.")
+	return true
+
+
+func test_night_defense_streak_and_summary_bonus() -> bool:
+	print("\n[TEST STREAK 31] Night Defense Clean Streak & DaySummary Bonus...")
+	Data.clean_night_streak = 0
+	Data.crops_lost_today = 0
+	Data.gold = 100
+	
+	var res1 = Data.settle_night_defense_bonus()
+	if res1.get("wave_bonus", 0) != 10 or res1.get("streak", 0) != 1 or Data.gold != 110:
+		print("FAILED: First clean night bonus incorrect: ", res1)
+		return false
+	
+	var res2 = Data.settle_night_defense_bonus()
+	if res2.get("wave_bonus", 0) != 12 or res2.get("streak", 0) != 2 or Data.gold != 122:
+		print("FAILED: Second clean night streak bonus incorrect: ", res2)
+		return false
+	
+	Data.crops_lost_today = 1
+	var res3 = Data.settle_night_defense_bonus()
+	if res3.get("wave_bonus", 0) != 0 or res3.get("streak", 0) != 0:
+		print("FAILED: Streak did not reset after crop loss: ", res3)
+		return false
+	
+	var summary_scene = load("res://scenes/ui/day_summary_ui.tscn")
+	var summary = summary_scene.instantiate()
+	add_child(summary)
+	summary.display_summary({"total": 20, "breakdown": {}, "wave_bonus": 12, "streak": 2, "current_gold": 122}, 3)
+	if not summary.total_earned_label.text.contains("+32 G"):
+		print("FAILED: DaySummaryUI did not include wave_bonus in total. Text: ", summary.total_earned_label.text)
+		summary.free()
+		return false
+	summary.free()
+	
+	print("PASSED: Night Defense Streak awards escalating bonuses and formats in DaySummaryUI.")
+	return true
+
+
+func test_workshop_gear_mode_and_proximity_prompt() -> bool:
+	print("\n[TEST POLISH 32] Gear Workshop Mode & StatusHUD Proximity Prompt...")
+	var workshop_scene = load("res://scenes/ui/machine_workshop_ui.tscn")
+	var workshop = workshop_scene.instantiate()
+	add_child(workshop)
+	
+	Data.sword_tier = 1
+	Data.gold = 40
+	Data.items[Enum.Item.WOOD] = 4
+	workshop.open_gear_only()
+	if not workshop.visible or workshop.sword_upgrade_button.disabled:
+		print("FAILED: Gear-only workshop did not open with enabled sword upgrade.")
+		workshop.free()
+		return false
+	
+	workshop._on_sword_upgrade_pressed()
+	if Data.sword_tier != 2:
+		print("FAILED: Gear workshop sword upgrade button did not upgrade sword.")
+		workshop.free()
+		Data.sword_tier = 1
+		return false
+	workshop.free()
+	Data.sword_tier = 1
+	
+	var hud_scene = load("res://scenes/ui/status_hud.tscn")
+	var hud = hud_scene.instantiate()
+	add_child(hud)
+	hud.set_workshop_prompt_visible(true)
+	if not hud.workshop_prompt.visible:
+		print("FAILED: StatusHUD WorkshopPrompt did not become visible.")
+		hud.free()
+		return false
+	hud.free()
+	
+	print("PASSED: Gear Workshop and StatusHUD WorkshopPrompt operate cleanly.")
 	return true
 
 
