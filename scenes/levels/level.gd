@@ -39,22 +39,34 @@ func _on_player_tool_use(tool: Enum.Tool, pos: Vector2) -> void:
 	var has_soil = grid_coord in $Layers/SoilLayer.get_used_cells()
 	match tool:
 		Enum.Tool.HOE:
-			var cell = $Layers/GrassLayer.get_cell_tile_data(grid_coord) as TileData
-			if cell and cell.get_custom_data('farmable'):
-				$Layers/SoilLayer.set_cells_terrain_connect([grid_coord], 0, 0)
-				Data.request_camera_shake(0.12)
-				Data.spawn_floating_text("Tilled", Vector2(grid_coord * Data.TILE_SIZE) + Vector2(8, 8), Color(0.8, 0.7, 0.4))
-				if Data.tutorial_step == 2:
-					Data.advance_tutorial(2)
-			if raining:
-				$Layers/SoilWaterLayer.set_cell(grid_coord, 0, Vector2i(randi_range(0,2),0))
+			var tiles_to_till = [grid_coord]
+			if Data.farming_tier >= 2:
+				var next_dir = Vector2i(roundi(player.last_direction.x), roundi(player.last_direction.y))
+				if next_dir != Vector2i.ZERO:
+					tiles_to_till.append(grid_coord + next_dir)
+			for t_coord in tiles_to_till:
+				var cell = $Layers/GrassLayer.get_cell_tile_data(t_coord) as TileData
+				if cell and cell.get_custom_data('farmable'):
+					$Layers/SoilLayer.set_cells_terrain_connect([t_coord], 0, 0)
+					Data.request_camera_shake(0.12)
+					Data.spawn_floating_text("Tilled", Vector2(t_coord * Data.TILE_SIZE) + Vector2(8, 8), Color(0.8, 0.7, 0.4))
+					if Data.tutorial_step == 2:
+						Data.advance_tutorial(2)
+				if raining:
+					$Layers/SoilWaterLayer.set_cell(t_coord, 0, Vector2i(randi_range(0,2),0))
 		Enum.Tool.WATER:
-			if has_soil:
-				$Layers/SoilWaterLayer.set_cell(grid_coord, 0, Vector2i(randi_range(0,2),0))
-				Data.request_camera_shake(0.08)
-				Data.spawn_floating_text("Watered", Vector2(grid_coord * Data.TILE_SIZE) + Vector2(8, 8), Color(0.35, 0.8, 1.0))
-				if Data.tutorial_step == 3:
-					Data.advance_tutorial(3)
+			var tiles_to_water = [grid_coord]
+			if Data.farming_tier >= 2:
+				var next_dir = Vector2i(roundi(player.last_direction.x), roundi(player.last_direction.y))
+				if next_dir != Vector2i.ZERO:
+					tiles_to_water.append(grid_coord + next_dir)
+			for w_coord in tiles_to_water:
+				if w_coord in $Layers/SoilLayer.get_used_cells():
+					$Layers/SoilWaterLayer.set_cell(w_coord, 0, Vector2i(randi_range(0,2),0))
+					Data.request_camera_shake(0.08)
+					Data.spawn_floating_text("Watered", Vector2(w_coord * Data.TILE_SIZE) + Vector2(8, 8), Color(0.35, 0.8, 1.0))
+					if Data.tutorial_step == 3:
+						Data.advance_tutorial(3)
 		Enum.Tool.FISH:
 			if not grid_coord in $Layers/GrassLayer.get_used_cells():
 				$Objects/Player.start_fishing()
@@ -94,7 +106,7 @@ func _on_player_tool_use(tool: Enum.Tool, pos: Vector2) -> void:
 			
 			var player_facing = player.last_direction.normalized()
 			var attack_origin = player.position
-			var attack_reach = 38.0
+			var attack_reach = 46.0 if Data.sword_tier >= 2 else 38.0
 			
 			for blob in get_tree().get_nodes_in_group('Blobs'):
 				if is_instance_valid(blob) and blob.get("active") != false:
@@ -292,6 +304,14 @@ func _process(_delta: float) -> void:
 		var blob_count = get_tree().get_nodes_in_group('Blobs').size()
 		var is_night = daytime_point >= 0.60
 		status_hud.set_threat_count(blob_count, is_night)
+	if status_hud and status_hud.has_method("set_workshop_prompt_visible"):
+		var near_machine := false
+		if player.current_state == Enum.State.DEFAULT:
+			for machine in get_tree().get_nodes_in_group("Machines"):
+				if is_instance_valid(machine) and machine.position.distance_to(player.position) <= 28.0:
+					near_machine = true
+					break
+		status_hud.set_workshop_prompt_visible(near_machine)
 
 
 func update_night_wave_phase(daytime_point: float) -> void:
@@ -334,14 +354,18 @@ func day_restart():
 	await tween.finished
 	
 	var settlement = Data.settle_daily_shipment()
+	var defense_res = Data.settle_night_defense_bonus()
+	settlement["wave_bonus"] = defense_res.get("wave_bonus", 0)
+	settlement["streak"] = defense_res.get("streak", 0)
 	if Data.tutorial_step == 7:
 		Data.advance_tutorial(7)
 	Data.set_day(Data.day + 1)
 	level_reset()
 	SaveManager.save_game(self)
 	
-	if settlement.get("total", 0) > 0:
-		Data.spawn_floating_text("+%d G Earned!" % settlement.get("total", 0), player.position + Vector2(0, -25), Color(0.95, 0.85, 0.2))
+	var total_gain = settlement.get("total", 0) + settlement.get("wave_bonus", 0)
+	if total_gain > 0:
+		Data.spawn_floating_text("+%d G Earned!" % total_gain, player.position + Vector2(0, -25), Color(0.95, 0.85, 0.2))
 		var summary = $Overlay/CanvasLayer.get_node_or_null("DaySummaryUI")
 		if summary:
 			player.current_state = Enum.State.SHOP
@@ -481,6 +505,11 @@ func _unhandled_input(event: InputEvent) -> void:
 						nearest_machine = machine
 			if nearest_machine:
 				open_machine_workshop(nearest_machine)
+			else:
+				var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
+				if workshop_ui:
+					workshop_ui.open_gear_only()
+					player.current_state = Enum.State.SHOP
 
 
 func _on_floating_text_requested(text: String, world_pos: Vector2, color: Color) -> void:
