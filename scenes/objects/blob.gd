@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-enum BlobType {STANDARD, SPEED_CRAWLER, ARMORED_BRUTE}
+enum BlobType {STANDARD, SPEED_CRAWLER, ARMORED_BRUTE, GARGANTUAN_BOSS}
 @export var blob_type: BlobType = BlobType.STANDARD
 
 var direction: Vector2
@@ -46,6 +46,13 @@ func apply_blob_type(type: BlobType) -> void:
 			health = 7
 			modulate = Color(0.65, 0.70, 0.76)
 			scale = Vector2(1.25, 1.25)
+		BlobType.GARGANTUAN_BOSS:
+			speed = 11
+			aggro_speed = 15
+			push_distance = 18
+			health = 18
+			modulate = Color(0.95, 0.25, 0.35)
+			scale = Vector2(1.75, 1.75)
 		BlobType.STANDARD:
 			speed = 20
 			aggro_speed = 30
@@ -53,6 +60,14 @@ func apply_blob_type(type: BlobType) -> void:
 			health = 3
 			modulate = Color(1.0, 1.0, 1.0)
 			scale = Vector2(1.0, 1.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if blob_type == BlobType.GARGANTUAN_BOSS:
+		draw_arc(Vector2.ZERO, 11.0, 0.0, TAU, 20, Color(1.0, 0.2, 0.2, 0.75), 1.5)
+		var crown = PackedVector2Array([Vector2(-5, -9), Vector2(-3, -14), Vector2(0, -10), Vector2(3, -14), Vector2(5, -9)])
+		draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
 
 
 func _physics_process(delta: float) -> void:
@@ -108,7 +123,7 @@ func attack_player() -> void:
 	if not is_instance_valid(player):
 		return
 	attack_cooldown = 1.2
-	var drain = 10.0 if blob_type == BlobType.ARMORED_BRUTE else 6.0
+	var drain = 15.0 if blob_type == BlobType.GARGANTUAN_BOSS else (10.0 if blob_type == BlobType.ARMORED_BRUTE else 6.0)
 	Data.change_energy(-drain)
 	Data.request_camera_shake(0.35)
 	Data.spawn_floating_text("-%d Energy" % int(drain), player.position + Vector2(0, -18), Color(1.0, 0.25, 0.25))
@@ -122,7 +137,7 @@ func attack_player() -> void:
 func attack_fence(fence: Node2D) -> void:
 	attack_cooldown = 1.0
 	if fence.has_method("damage"):
-		var dmg = 2 if blob_type == BlobType.ARMORED_BRUTE else 1
+		var dmg = 3 if blob_type == BlobType.GARGANTUAN_BOSS else (2 if blob_type == BlobType.ARMORED_BRUTE else 1)
 		fence.damage(dmg, self)
 	if has_node("AudioStreamPlayer2D"):
 		$AudioStreamPlayer2D.pitch_scale = randf_range(0.9, 1.1)
@@ -166,11 +181,20 @@ func drop_combat_loot() -> void:
 		gold_bounty = 10
 	elif blob_type == BlobType.ARMORED_BRUTE:
 		gold_bounty = 18
+	elif blob_type == BlobType.GARGANTUAN_BOSS:
+		gold_bounty = 50
 	
 	Data.change_gold(gold_bounty)
-	Data.spawn_floating_text("+%d G Bounty" % gold_bounty, global_position + Vector2(0, -16), Color(1.0, 0.85, 0.2))
+	if blob_type == BlobType.GARGANTUAN_BOSS:
+		Data.spawn_floating_text("BOSS DEFEATED! +%d G" % gold_bounty, global_position + Vector2(0, -18), Color(1.0, 0.85, 0.2))
+	else:
+		Data.spawn_floating_text("+%d G Bounty" % gold_bounty, global_position + Vector2(0, -16), Color(1.0, 0.85, 0.2))
 	
-	if blob_type == BlobType.ARMORED_BRUTE:
+	if blob_type == BlobType.GARGANTUAN_BOSS:
+		Data.change_item(Enum.Item.WOOD, 4)
+		Data.change_item(Enum.Item.APPLE, 2)
+		Data.spawn_floating_text("+4 Wood, +2 Apple", global_position + Vector2(0, -32), Color(0.85, 0.65, 0.35))
+	elif blob_type == BlobType.ARMORED_BRUTE:
 		Data.change_item(Enum.Item.WOOD, 2)
 		Data.spawn_floating_text("+2 Wood", global_position + Vector2(10, -28), Color(0.85, 0.65, 0.35))
 	else:
