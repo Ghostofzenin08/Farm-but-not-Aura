@@ -11,6 +11,8 @@ var target_machine: Node = null
 @onready var repair_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/ButtonsBox/RepairButton
 @onready var upgrade_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/ButtonsBox/UpgradeButton
 @onready var dismantle_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/ButtonsBox/DismantleButton
+@onready var sword_upgrade_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/GearBox/SwordUpgradeButton
+@onready var farming_upgrade_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/GearBox/FarmingUpgradeButton
 @onready var close_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/CloseButton
 
 
@@ -22,6 +24,10 @@ func _ready() -> void:
 		upgrade_button.pressed.connect(_on_upgrade_pressed)
 	if dismantle_button:
 		dismantle_button.pressed.connect(_on_dismantle_pressed)
+	if sword_upgrade_button:
+		sword_upgrade_button.pressed.connect(_on_sword_upgrade_pressed)
+	if farming_upgrade_button:
+		farming_upgrade_button.pressed.connect(_on_farming_upgrade_pressed)
 	if close_button:
 		close_button.pressed.connect(_on_close_pressed)
 
@@ -34,10 +40,43 @@ func inspect_machine(machine: Node) -> void:
 	show()
 
 
+func open_gear_only() -> void:
+	target_machine = null
+	_refresh_view()
+	show()
+
+
+func _refresh_gear_buttons() -> void:
+	if sword_upgrade_button:
+		if Data.sword_tier >= 2:
+			sword_upgrade_button.disabled = true
+			sword_upgrade_button.text = "Tempered Sword (Tier 2 Max)"
+		else:
+			sword_upgrade_button.disabled = Data.gold < 30 or Data.items.get(Enum.Item.WOOD, 0) < 3
+			sword_upgrade_button.text = "Upgrade Sword T2 (+1 Dmg, Reach) - 30G, 3 Wood"
+	if farming_upgrade_button:
+		if Data.farming_tier >= 2:
+			farming_upgrade_button.disabled = true
+			farming_upgrade_button.text = "Steel Hoe & Can (Tier 2 Max)"
+		else:
+			farming_upgrade_button.disabled = Data.gold < 25 or Data.items.get(Enum.Item.WOOD, 0) < 2
+			farming_upgrade_button.text = "Upgrade Farming T2 (2-Tile, +1 Yield) - 25G, 2 Wood"
+
+
 func _refresh_view() -> void:
+	_refresh_gear_buttons()
 	if not is_instance_valid(target_machine):
-		_on_close_pressed()
+		title_label.text = "Farmer's Workshop"
+		tier_label.text = "Gear Only"
+		health_label.visible = false
+		desc_label.text = "Upgrade your combat and farming tools, or press U near a machine to inspect it."
+		repair_button.visible = false
+		upgrade_button.visible = false
+		dismantle_button.visible = false
 		return
+	
+	upgrade_button.visible = true
+	dismantle_button.visible = true
 	
 	var path = target_machine.scene_file_path
 	var current_tier: int = target_machine.tier if "tier" in target_machine else 1
@@ -123,6 +162,16 @@ func _on_dismantle_pressed() -> void:
 	if is_instance_valid(target_machine) and target_machine.has_method("delete"):
 		target_machine.delete(target_machine.coord)
 	_on_close_pressed()
+
+
+func _on_sword_upgrade_pressed() -> void:
+	if Data.upgrade_sword():
+		_refresh_view()
+
+
+func _on_farming_upgrade_pressed() -> void:
+	if Data.upgrade_farming_tools():
+		_refresh_view()
 
 
 func _on_close_pressed() -> void:
