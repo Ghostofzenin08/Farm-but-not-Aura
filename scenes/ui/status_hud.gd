@@ -8,6 +8,10 @@ signal guide_requested
 @onready var gold_label: Label = $MarginContainer/PanelContainer/HBoxContainer/GoldLabel
 @onready var energy_label: Label = $MarginContainer/PanelContainer/HBoxContainer/EnergyLabel
 @onready var help_button: Button = $MarginContainer/PanelContainer/HBoxContainer/HelpButton
+@onready var wave_banner: PanelContainer = $WaveBanner
+@onready var wave_label: Label = $WaveBanner/WaveLabel
+
+var _banner_tween: Tween = null
 
 func _ready() -> void:
 	Data.day_changed.connect(_on_day_changed)
@@ -55,6 +59,22 @@ func set_threat_count(count: int, is_night: bool) -> void:
 		threat_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.5, 0.9))
 	else:
 		threat_label.visible = false
+
+
+func show_wave_banner(banner_text: String, accent_color: Color = Color(1.0, 0.75, 0.25)) -> void:
+	if not wave_banner or not wave_label:
+		return
+	wave_label.text = banner_text
+	wave_label.add_theme_color_override("font_color", accent_color)
+	wave_banner.visible = true
+	wave_banner.modulate = Color(1, 1, 1, 1)
+	if _banner_tween and _banner_tween.is_valid():
+		_banner_tween.kill()
+	if is_inside_tree():
+		_banner_tween = create_tween()
+		_banner_tween.tween_interval(3.0)
+		_banner_tween.tween_property(wave_banner, "modulate:a", 0.0, 0.8)
+		_banner_tween.tween_callback(func(): wave_banner.visible = false)
 
 
 func _on_game_mode_changed(_new_mode: int) -> void:
