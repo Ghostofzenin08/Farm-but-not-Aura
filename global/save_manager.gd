@@ -122,13 +122,16 @@ func save_game(level: Node2D) -> bool:
 			elif machine.scene_file_path.contains("fence"):
 				m_type = int(Enum.Machine.FENCE)
 			if m_type != -1:
-				save_dict["farm"]["machines"].append({
+				var m_entry = {
 					"type": m_type,
 					"pos_x": machine.position.x,
 					"pos_y": machine.position.y,
 					"coord": [machine.coord.x, machine.coord.y],
 					"tier": machine.tier if "tier" in machine else 1
-				})
+				}
+				if "health" in machine:
+					m_entry["health"] = machine.health
+				save_dict["farm"]["machines"].append(m_entry)
 	
 	# Write JSON file
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -287,6 +290,11 @@ func load_game(level: Node2D) -> bool:
 				machine.setup(m_pos, level, objects_parent)
 				if m_info.has("tier") and "tier" in machine:
 					machine.tier = int(m_info["tier"])
+					if machine.tier >= 2 and "max_health" in machine:
+						machine.max_health = 12
+						machine.health = 12
+					if m_info.has("health") and "health" in machine:
+						machine.health = int(m_info["health"])
 					if machine.has_method("update_visuals"):
 						machine.update_visuals()
 					elif machine.has_method("update_turret_visuals"):
