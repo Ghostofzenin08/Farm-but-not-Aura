@@ -136,6 +136,10 @@ var energy: float = 100.0
 var max_energy: float = 100.0
 var tutorial_step: int = 0
 var tutorial_completed: bool = false
+var sword_tier: int = 1
+var farming_tier: int = 1
+var crops_lost_today: int = 0
+var clean_night_streak: int = 0
 
 signal game_mode_changed(new_mode: Enum.GameMode)
 signal gold_changed(new_gold: int)
@@ -226,6 +230,39 @@ func cancel_shipping_item(item: Enum.Item, amount: int = 1) -> bool:
 		shipped_items.erase(item)
 	change_item(item, amount, false)
 	return true
+
+func upgrade_sword() -> bool:
+	if sword_tier == 1 and gold >= 30 and items.get(Enum.Item.WOOD, 0) >= 3:
+		change_gold(-30)
+		change_item(Enum.Item.WOOD, -3, false)
+		sword_tier = 2
+		return true
+	return false
+
+
+func upgrade_farming_tools() -> bool:
+	if farming_tier == 1 and gold >= 25 and items.get(Enum.Item.WOOD, 0) >= 2:
+		change_gold(-25)
+		change_item(Enum.Item.WOOD, -2, false)
+		farming_tier = 2
+		return true
+	return false
+
+
+func settle_night_defense_bonus() -> Dictionary:
+	var wave_bonus: int = 0
+	if crops_lost_today == 0:
+		clean_night_streak += 1
+		wave_bonus = 10 + mini(clean_night_streak - 1, 5) * 2
+		change_gold(wave_bonus)
+	else:
+		clean_night_streak = 0
+	crops_lost_today = 0
+	return {
+		"wave_bonus": wave_bonus,
+		"streak": clean_night_streak
+	}
+
 
 func settle_daily_shipment() -> Dictionary:
 	var total_payout: int = 0
