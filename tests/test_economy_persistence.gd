@@ -71,6 +71,8 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_workshop_gear_mode_and_proximity_prompt():
 		all_passed = false
+	if not test_day_1_to_10_balance_curve():
+		all_passed = false
 		
 	return all_passed
 
@@ -1443,6 +1445,40 @@ func test_workshop_gear_mode_and_proximity_prompt() -> bool:
 	hud.free()
 	
 	print("PASSED: Gear Workshop and StatusHUD WorkshopPrompt operate cleanly.")
+	return true
+
+
+func test_day_1_to_10_balance_curve() -> bool:
+	print("\n[TEST BALANCE 33] Day 1-10 Spawn Pacing & Mode Balance Curve...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.set_game_mode(Enum.GameMode.AUTOMATION)
+	Data.set_day(1)
+	var auto_d1 = level.get_blob_spawn_interval(false)
+	Data.set_day(10)
+	var auto_d10 = level.get_blob_spawn_interval(false)
+	var auto_d10_surge = level.get_blob_spawn_interval(true)
+	
+	Data.set_game_mode(Enum.GameMode.ACTIVE_COMBAT)
+	Data.set_day(1)
+	var combat_d1 = level.get_blob_spawn_interval(false)
+	Data.set_day(10)
+	var combat_d10_surge = level.get_blob_spawn_interval(true)
+	
+	if auto_d1 != 22.0 or auto_d10 >= auto_d1 or auto_d10_surge < 6.5:
+		print("FAILED: Automation Day 1-10 pacing out of bounds. D1: ", auto_d1, " D10: ", auto_d10, " Surge: ", auto_d10_surge)
+		level.free()
+		return false
+	
+	if combat_d1 != 14.0 or combat_d10_surge < 6.5 or combat_d10_surge >= combat_d1:
+		print("FAILED: Active Combat Day 1-10 pacing out of bounds. D1: ", combat_d1, " D10 Surge: ", combat_d10_surge)
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Day 1-10 spawn pacing scales smoothly and stays within fair bounds across both modes.")
 	return true
 
 
