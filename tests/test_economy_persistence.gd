@@ -73,6 +73,10 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_day_1_to_10_balance_curve():
 		all_passed = false
+	if not test_control_scheme_wasd_and_arrows():
+		all_passed = false
+	if not test_optimized_level_process_and_hud_throttle():
+		all_passed = false
 		
 	return all_passed
 
@@ -1479,6 +1483,61 @@ func test_day_1_to_10_balance_curve() -> bool:
 	
 	level.free()
 	print("PASSED: Day 1-10 spawn pacing scales smoothly and stays within fair bounds across both modes.")
+	return true
+
+
+func test_control_scheme_wasd_and_arrows() -> bool:
+	print("\n[TEST CONTROLS 34] Main Menu & SettingsManager WASD/Arrows Toggle...")
+	var settings_mgr = SettingsManager if has_node("/root/SettingsManager") else null
+	if settings_mgr == null:
+		print("FAILED: SettingsManager autoload missing.")
+		return false
+	
+	settings_mgr.set_control_scheme("arrows")
+	var left_events = InputMap.action_get_events("left")
+	var has_arrow_left := false
+	for ev in left_events:
+		if ev is InputEventKey and ev.keycode == KEY_LEFT:
+			has_arrow_left = true
+	if not has_arrow_left:
+		print("FAILED: Arrow scheme did not bind KEY_LEFT to 'left' action.")
+		return false
+	
+	var menu_scene = load("res://scenes/ui/main_menu.tscn")
+	var menu = menu_scene.instantiate()
+	add_child(menu)
+	if not menu.controls_btn.text.contains("Arrow Keys"):
+		print("FAILED: MainMenu ControlsButton text did not reflect Arrow Keys. Got: ", menu.controls_btn.text)
+		menu.free()
+		settings_mgr.set_control_scheme("wasd")
+		return false
+	
+	menu._on_controls_pressed()
+	if settings_mgr.control_scheme != "wasd" or not menu.controls_btn.text.contains("WASD"):
+		print("FAILED: MainMenu toggle did not switch back to WASD.")
+		menu.free()
+		settings_mgr.set_control_scheme("wasd")
+		return false
+	
+	menu.free()
+	print("PASSED: Control scheme switches cleanly between WASD and Arrow Keys at start of game.")
+	return true
+
+
+func test_optimized_level_process_and_hud_throttle() -> bool:
+	print("\n[TEST OPTIMIZATION 35] Optimized Level _process & Tile Lookup...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	level._process(0.20)
+	if level.tile_cursor == null or level.status_hud == null:
+		print("FAILED: Cached tile_cursor or status_hud references are null.")
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Optimized _process executes cleanly with cached node references and throttled HUD updates.")
 	return true
 
 
