@@ -7,6 +7,7 @@ var music_volume: float = 0.8
 var sfx_volume: float = 0.8
 var fullscreen: bool = false
 var vsync: bool = true
+var control_scheme: String = "wasd"
 
 signal settings_changed
 
@@ -44,6 +45,17 @@ func set_vsync(enabled: bool) -> void:
 	settings_changed.emit()
 
 
+func set_control_scheme(scheme: String) -> void:
+	control_scheme = "arrows" if scheme == "arrows" else "wasd"
+	apply_controls()
+	settings_changed.emit()
+
+
+func toggle_control_scheme() -> void:
+	set_control_scheme("arrows" if control_scheme == "wasd" else "wasd")
+	save_settings()
+
+
 func apply_audio() -> void:
 	var master_idx = AudioServer.get_bus_index("Master")
 	if master_idx != -1:
@@ -74,9 +86,29 @@ func apply_display() -> void:
 	DisplayServer.window_set_vsync_mode(vsync_mode)
 
 
+func apply_controls() -> void:
+	var key_map = {
+		"left": KEY_LEFT if control_scheme == "arrows" else KEY_A,
+		"right": KEY_RIGHT if control_scheme == "arrows" else KEY_D,
+		"up": KEY_UP if control_scheme == "arrows" else KEY_W,
+		"down": KEY_DOWN if control_scheme == "arrows" else KEY_S
+	}
+	for action_name in key_map.keys():
+		if not InputMap.has_action(action_name):
+			continue
+		for ev in InputMap.action_get_events(action_name):
+			if ev is InputEventKey:
+				InputMap.action_erase_event(action_name, ev)
+		var key_event = InputEventKey.new()
+		key_event.keycode = key_map[action_name]
+		key_event.physical_keycode = key_map[action_name]
+		InputMap.action_add_event(action_name, key_event)
+
+
 func apply_all() -> void:
 	apply_audio()
 	apply_display()
+	apply_controls()
 
 
 func save_settings() -> bool:
@@ -85,7 +117,8 @@ func save_settings() -> bool:
 		"music_volume": music_volume,
 		"sfx_volume": sfx_volume,
 		"fullscreen": fullscreen,
-		"vsync": vsync
+		"vsync": vsync,
+		"control_scheme": control_scheme
 	}
 	var file = FileAccess.open(SETTINGS_FILE, FileAccess.WRITE)
 	if not file:
@@ -123,6 +156,8 @@ func load_settings() -> bool:
 	sfx_volume = float(data.get("sfx_volume", 0.8))
 	fullscreen = bool(data.get("fullscreen", false))
 	vsync = bool(data.get("vsync", true))
+	var loaded_scheme = str(data.get("control_scheme", "wasd"))
+	control_scheme = "arrows" if loaded_scheme == "arrows" else "wasd"
 	
 	apply_all()
 	return true
