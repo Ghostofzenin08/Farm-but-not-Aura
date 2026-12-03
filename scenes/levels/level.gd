@@ -22,6 +22,9 @@ var raining: bool:
 		$Music/Rain.playing = value
 @onready var player = $Objects/Player
 @onready var day_transition_material = $Overlay/CanvasLayer/DayTransitionLayer.material
+@onready var tile_cursor = $Overlay.get_node_or_null("TileCursor")
+@onready var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
+var _hud_refresh_timer: float = 0.0
 @export var daytime_color: Gradient
 @export var rain_color: Color
 @export var volume_curve: Curve
@@ -249,7 +252,7 @@ func _ready() -> void:
 	Data.floating_text_requested.connect(_on_floating_text_requested)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var daytime_point = 1 - ($Timers/DayTimer.time_left / $Timers/DayTimer.wait_time)
 	var color = daytime_color.sample(daytime_point).lerp(rain_color, 0.5 if raining else 0.0)
 	$Music/BGMusic.volume_db = volume_curve.sample(daytime_point)
@@ -267,7 +270,6 @@ func _process(_delta: float) -> void:
 	
 	# tile cursor highlight
 	var show_tile_cursor = player.current_state == Enum.State.DEFAULT and player.current_tool in [Enum.Tool.HOE, Enum.Tool.WATER, Enum.Tool.SEED]
-	var tile_cursor = $Overlay.get_node_or_null("TileCursor")
 	if tile_cursor:
 		tile_cursor.visible = show_tile_cursor
 		if show_tile_cursor:
@@ -276,8 +278,8 @@ func _process(_delta: float) -> void:
 			tile_cursor.position = Vector2(target_tile * 16)
 			
 			var grass_cell = $Layers/GrassLayer.get_cell_tile_data(target_tile)
-			var has_target_soil = target_tile in $Layers/SoilLayer.get_used_cells()
-			var has_target_water = target_tile in $Layers/SoilWaterLayer.get_used_cells()
+			var has_target_soil = $Layers/SoilLayer.get_cell_tile_data(target_tile) != null
+			var has_target_water = $Layers/SoilWaterLayer.get_cell_tile_data(target_tile) != null
 			
 			match player.current_tool:
 				Enum.Tool.HOE:
@@ -297,21 +299,23 @@ func _process(_delta: float) -> void:
 					else:
 						tile_cursor.set_cursor_style(Color(0.8, 0.8, 0.8, 0.4), Color(0.8, 0.8, 0.8, 0.1))
 
-	# status HUD threat update & wave rhythm
+	# status HUD threat update & wave rhythm (throttled to ~6-7 Hz)
 	update_night_wave_phase(daytime_point)
-	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
-	if status_hud and status_hud.has_method("set_threat_count"):
-		var blob_count = get_tree().get_nodes_in_group('Blobs').size()
-		var is_night = daytime_point >= 0.60
-		status_hud.set_threat_count(blob_count, is_night)
-	if status_hud and status_hud.has_method("set_workshop_prompt_visible"):
-		var near_machine := false
-		if player.current_state == Enum.State.DEFAULT:
-			for machine in get_tree().get_nodes_in_group("Machines"):
-				if is_instance_valid(machine) and machine.position.distance_to(player.position) <= 28.0:
-					near_machine = true
-					break
-		status_hud.set_workshop_prompt_visible(near_machine)
+	_hud_refresh_timer += delta
+	if _hud_refresh_timer >= 0.15:
+		_hud_refresh_timer = 0.0
+		if status_hud and status_hud.has_method("set_threat_count"):
+			var blob_count = get_tree().get_nodes_in_group('Blobs').size()
+			var is_night = daytime_point >= 0.60
+			status_hud.set_threat_count(blob_count, is_night)
+		if status_hud and status_hud.has_method("set_workshop_prompt_visible"):
+			var near_machine := false
+			if player.current_state == Enum.State.DEFAULT:
+				for machine in get_tree().get_nodes_in_group("Machines"):
+					if is_instance_valid(machine) and machine.position.distance_squared_to(player.position) <= 784.0:
+						near_machine = true
+						break
+			status_hud.set_workshop_prompt_visible(near_machine)
 
 
 func get_blob_spawn_interval(is_surge: bool = false) -> float:
