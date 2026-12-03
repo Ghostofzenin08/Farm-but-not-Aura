@@ -92,6 +92,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Settings"
 
+[node name="ControlsButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Controls: WASD"
+
 [node name="GuideButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
