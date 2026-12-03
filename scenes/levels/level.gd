@@ -314,16 +314,26 @@ func _process(_delta: float) -> void:
 		status_hud.set_workshop_prompt_visible(near_machine)
 
 
+func get_blob_spawn_interval(is_surge: bool = false) -> float:
+	var is_combat = Data.game_mode == Enum.GameMode.ACTIVE_COMBAT
+	var day_reduction = maxf(0.0, float(Data.day - 2)) * 0.4
+	if is_surge:
+		var base_surge = 9.0 if is_combat else 13.0
+		return maxf(6.5, base_surge - day_reduction)
+	var base_normal = 14.0 if is_combat else 22.0
+	return maxf(10.0, base_normal - day_reduction)
+
+
 func update_night_wave_phase(daytime_point: float) -> void:
 	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
 	if daytime_point >= 0.92 and current_wave_phase < 3:
 		current_wave_phase = 3
-		$Timers/BlobTimer.wait_time = 14.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 22.0
+		$Timers/BlobTimer.wait_time = get_blob_spawn_interval(false)
 		if status_hud and status_hud.has_method("show_wave_banner"):
 			status_hud.show_wave_banner("DAWN REPEL: Hold the Line!", Color(0.45, 0.85, 1.0))
 	elif daytime_point >= 0.78 and current_wave_phase < 2:
 		current_wave_phase = 2
-		$Timers/BlobTimer.wait_time = 9.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 13.0
+		$Timers/BlobTimer.wait_time = get_blob_spawn_interval(true)
 		if status_hud and status_hud.has_method("show_wave_banner"):
 			status_hud.show_wave_banner("MIDNIGHT SURGE!", Color(1.0, 0.35, 0.2))
 		if Data.day % 5 == 0 and not boss_spawned_today:
@@ -387,7 +397,7 @@ func level_reset():
 	$Timers/DayTimer.start()
 	current_wave_phase = 0
 	boss_spawned_today = false
-	$Timers/BlobTimer.wait_time = 14.0 if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT else 22.0
+	$Timers/BlobTimer.wait_time = get_blob_spawn_interval(false)
 	for blob in get_tree().get_nodes_in_group('Blobs'):
 		if is_instance_valid(blob):
 			blob.queue_free()
