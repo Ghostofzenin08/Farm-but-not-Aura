@@ -83,11 +83,12 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group('Player')
 	
-	# Check for blocking fences
-	for fence in get_tree().get_nodes_in_group("Fences"):
-		if is_instance_valid(fence) and position.distance_to(fence.position) < 16.0 and attack_cooldown <= 0.0:
-			attack_fence(fence)
-			break
+	# Check for blocking fences only when ready to attack
+	if attack_cooldown <= 0.0:
+		for fence in get_tree().get_nodes_in_group("Fences"):
+			if is_instance_valid(fence) and position.distance_squared_to(fence.position) < 256.0:
+				attack_fence(fence)
+				break
 	
 	# Evaluate mode-dependent aggro
 	if Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player):
