@@ -3,6 +3,7 @@ extends Control
 @onready var continue_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/ContinueButton
 @onready var new_game_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/NewGameButton
 @onready var settings_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/SettingsButton
+@onready var controls_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/ControlsButton
 @onready var guide_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/GuideButton
 @onready var quit_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Buttons/QuitButton
 
@@ -17,6 +18,8 @@ func _ready() -> void:
 	continue_btn.pressed.connect(_on_continue_pressed)
 	new_game_btn.pressed.connect(_on_new_game_pressed)
 	settings_btn.pressed.connect(_on_settings_pressed)
+	if controls_btn:
+		controls_btn.pressed.connect(_on_controls_pressed)
 	guide_btn.pressed.connect(_on_guide_pressed)
 	quit_btn.pressed.connect(_on_quit_pressed)
 	
@@ -25,6 +28,9 @@ func _ready() -> void:
 		mode_select_dialog.cancelled.connect(_on_mode_select_cancelled)
 	
 	update_save_state()
+	_update_controls_label()
+	if SettingsManager and not SettingsManager.settings_changed.is_connected(_update_controls_label):
+		SettingsManager.settings_changed.connect(_update_controls_label)
 	bg_music.play()
 	
 	if continue_btn.disabled:
@@ -62,6 +68,17 @@ func update_save_state() -> void:
 		continue_btn.text = "Continue (No Save)"
 		save_info_label.text = "No saved farm found. Start a new farm!"
 		save_info_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5, 1))
+
+
+func _on_controls_pressed() -> void:
+	if SettingsManager:
+		SettingsManager.toggle_control_scheme()
+		_update_controls_label()
+
+
+func _update_controls_label() -> void:
+	if controls_btn and SettingsManager:
+		controls_btn.text = "Controls: Arrow Keys" if SettingsManager.control_scheme == "arrows" else "Controls: WASD"
 
 
 func _on_continue_pressed() -> void:
