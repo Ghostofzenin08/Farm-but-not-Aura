@@ -2,6 +2,7 @@ extends Control
 
 signal guide_requested
 signal dusk_bell_pressed
+signal pause_requested
 
 @onready var mode_label: Label = $MarginContainer/PanelContainer/HBoxContainer/ModeBadge
 @onready var threat_label: Label = $MarginContainer/PanelContainer/HBoxContainer/ThreatLabel
@@ -10,6 +11,7 @@ signal dusk_bell_pressed
 @onready var energy_label: Label = $MarginContainer/PanelContainer/HBoxContainer/EnergyLabel
 @onready var help_button: Button = $MarginContainer/PanelContainer/HBoxContainer/HelpButton
 @onready var dusk_bell_button: Button = $MarginContainer/PanelContainer/HBoxContainer/DuskBellButton
+@onready var menu_button: Button = $MarginContainer/PanelContainer/HBoxContainer/MenuButton
 @onready var wave_banner: PanelContainer = $WaveBanner
 @onready var wave_label: Label = $WaveBanner/WaveLabel
 @onready var workshop_prompt: PanelContainer = $WorkshopPrompt
@@ -28,6 +30,8 @@ func _ready() -> void:
 		help_button.pressed.connect(func(): guide_requested.emit())
 	if dusk_bell_button:
 		dusk_bell_button.pressed.connect(func(): dusk_bell_pressed.emit())
+	if menu_button:
+		menu_button.pressed.connect(func(): pause_requested.emit())
 	update_display()
 
 
