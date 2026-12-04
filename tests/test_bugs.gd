@@ -72,7 +72,7 @@ func _ready() -> void:
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
 	if econ_test.run_all():
-		passed += 43
+		passed += 44
 	else:
 		failed += 1
 	econ_test.free()
