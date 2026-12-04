@@ -1,6 +1,7 @@
 extends Control
 
 signal workshop_requested
+signal dash_requested
 
 @export var force_visible_in_desktop: bool = false
 
@@ -11,6 +12,7 @@ signal workshop_requested
 @onready var build_btn: Button = $RightPad/BuildBtn
 @onready var eat_btn: Button = $RightPad/EatBtn
 @onready var gear_btn: Button = $RightPad/GearBtn
+@onready var dash_btn: Button = $RightPad/DashBtn
 @onready var pause_btn: Button = $PauseBtn
 
 var touch_supported: bool = false
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_apply_high_contrast_style(build_btn, Color(1.0, 0.60, 0.25, 0.95), Color(0.22, 0.12, 0.06, 0.90))
 	_apply_high_contrast_style(eat_btn, Color(1.0, 0.35, 0.35, 0.95), Color(0.22, 0.08, 0.08, 0.90))
 	_apply_high_contrast_style(gear_btn, Color(0.45, 0.95, 0.90, 0.95), Color(0.08, 0.18, 0.20, 0.90))
+	_apply_high_contrast_style(dash_btn, Color(0.70, 0.55, 1.0, 0.95), Color(0.14, 0.10, 0.24, 0.90))
 	_apply_high_contrast_style(pause_btn, Color(0.90, 0.92, 0.96, 0.95), Color(0.10, 0.12, 0.16, 0.90))
 	
 	_bind_hold_action(act_btn, "action")
@@ -37,6 +40,8 @@ func _ready() -> void:
 	
 	if gear_btn:
 		gear_btn.pressed.connect(func(): workshop_requested.emit())
+	if dash_btn:
+		dash_btn.pressed.connect(func(): dash_requested.emit())
 
 
 func _apply_high_contrast_style(btn: Button, border_col: Color, bg_col: Color) -> void:
