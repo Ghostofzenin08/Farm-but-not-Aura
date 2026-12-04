@@ -79,6 +79,13 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 14
 text = "? Guide"
 
+[node name="DuskBellButton" type="Button" parent="MarginContainer/PanelContainer/HBoxContainer"]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 14
+text = "Dusk Bell"
+
 [node name="WaveBanner" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
@@ -123,3 +130,34 @@ theme_override_font_sizes/font_size = 14
 text = "[U] Inspect Machine"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BossBarPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 134.0
+offset_right = 190.0
+offset_bottom = 186.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="BossBarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BossTitleLabel" type="Label" parent="BossBarPanel/VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.3, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "GARGANTUAN BLOB (18 / 18)"
+horizontal_alignment = 1
+
+[node name="BossProgressBar" type="ProgressBar" parent="BossBarPanel/VBoxContainer"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+max_value = 18.0
+value = 18.0
+show_percentage = false
