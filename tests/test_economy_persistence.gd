@@ -77,6 +77,8 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_optimized_level_process_and_hud_throttle():
 		all_passed = false
+	if not test_touch_controls_overlay_and_actions():
+		all_passed = false
 		
 	return all_passed
 
@@ -1538,6 +1540,50 @@ func test_optimized_level_process_and_hud_throttle() -> bool:
 	
 	level.free()
 	print("PASSED: Optimized _process executes cleanly with cached node references and throttled HUD updates.")
+	return true
+
+
+func test_touch_controls_overlay_and_actions() -> bool:
+	print("\n[TEST MOBILE 36] TouchControls Overlay, Input Injection & State Visibility...")
+	var tc_scene = load("res://scenes/ui/touch_controls.tscn")
+	var tc = tc_scene.instantiate()
+	add_child(tc)
+	
+	tc.set_touch_enabled(true)
+	tc.update_for_player_state(Enum.State.DEFAULT)
+	if not tc.visible:
+		print("FAILED: TouchControls should be visible in DEFAULT state when enabled.")
+		tc.free()
+		return false
+	
+	tc.update_for_player_state(Enum.State.SHOP)
+	if tc.visible:
+		print("FAILED: TouchControls should hide automatically during SHOP modal.")
+		tc.free()
+		return false
+	
+	tc.update_for_player_state(Enum.State.DEFAULT)
+	tc.pad_right.button_down.emit()
+	if not Input.is_action_pressed("right"):
+		print("FAILED: TouchControls D-Pad right did not press 'right' action.")
+		tc.free()
+		return false
+	tc.pad_right.button_up.emit()
+	if Input.is_action_pressed("right"):
+		print("FAILED: TouchControls D-Pad right did not release 'right' action.")
+		tc.free()
+		return false
+	
+	var workshop_emitted = [false]
+	tc.workshop_requested.connect(func(): workshop_emitted[0] = true)
+	tc.gear_btn.pressed.emit()
+	if not workshop_emitted[0]:
+		print("FAILED: TouchControls GearBtn did not emit workshop_requested.")
+		tc.free()
+		return false
+	
+	tc.free()
+	print("PASSED: TouchControls handles multi-button input, workshop signal, and modal auto-hide.")
 	return true
 
 
