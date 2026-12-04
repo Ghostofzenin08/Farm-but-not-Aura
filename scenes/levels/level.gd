@@ -24,6 +24,7 @@ var raining: bool:
 @onready var day_transition_material = $Overlay/CanvasLayer/DayTransitionLayer.material
 @onready var tile_cursor = $Overlay.get_node_or_null("TileCursor")
 @onready var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
+@onready var touch_controls = $Overlay/CanvasLayer.get_node_or_null("TouchControls")
 var _hud_refresh_timer: float = 0.0
 @export var daytime_color: Gradient
 @export var rain_color: Color
@@ -243,6 +244,8 @@ func _ready() -> void:
 	var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
 	if workshop_ui and not workshop_ui.close.is_connected(_on_machine_workshop_close):
 		workshop_ui.close.connect(_on_machine_workshop_close)
+	if touch_controls and not touch_controls.workshop_requested.is_connected(_open_nearest_workshop_or_gear):
+		touch_controls.workshop_requested.connect(_open_nearest_workshop_or_gear)
 	var quest_hud = $Overlay/CanvasLayer.get_node_or_null("TutorialQuestHUD")
 	if quest_hud and not quest_hud.guide_requested.is_connected(open_tutorial_guide):
 		quest_hud.guide_requested.connect(open_tutorial_guide)
@@ -316,6 +319,8 @@ func _process(delta: float) -> void:
 						near_machine = true
 						break
 			status_hud.set_workshop_prompt_visible(near_machine)
+	if touch_controls and touch_controls.has_method("update_for_player_state"):
+		touch_controls.update_for_player_state(player.current_state)
 
 
 func get_blob_spawn_interval(is_surge: bool = false) -> float:
@@ -506,24 +511,29 @@ func _on_machine_workshop_close() -> void:
 	player.current_state = Enum.State.DEFAULT
 
 
+func _open_nearest_workshop_or_gear() -> void:
+	if player.current_state != Enum.State.DEFAULT:
+		return
+	var nearest_machine: Node = null
+	var min_dist_sq: float = 784.0
+	for machine in get_tree().get_nodes_in_group("Machines"):
+		if is_instance_valid(machine):
+			var d_sq = machine.position.distance_squared_to(player.position)
+			if d_sq <= min_dist_sq:
+				min_dist_sq = d_sq
+				nearest_machine = machine
+	if nearest_machine:
+		open_machine_workshop(nearest_machine)
+	else:
+		var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
+		if workshop_ui:
+			workshop_ui.open_gear_only()
+			player.current_state = Enum.State.SHOP
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_U:
-		if player.current_state == Enum.State.DEFAULT:
-			var nearest_machine: Node = null
-			var min_dist: float = 28.0
-			for machine in get_tree().get_nodes_in_group("Machines"):
-				if is_instance_valid(machine):
-					var d = machine.position.distance_to(player.position)
-					if d <= min_dist:
-						min_dist = d
-						nearest_machine = machine
-			if nearest_machine:
-				open_machine_workshop(nearest_machine)
-			else:
-				var workshop_ui = $Overlay/CanvasLayer.get_node_or_null("MachineWorkshopUI")
-				if workshop_ui:
-					workshop_ui.open_gear_only()
-					player.current_state = Enum.State.SHOP
+		_open_nearest_workshop_or_gear()
 
 
 func _on_floating_text_requested(text: String, world_pos: Vector2, color: Color) -> void:
