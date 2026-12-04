@@ -48,6 +48,10 @@ func save_game(level: Node2D) -> bool:
 			"sword_tier": Data.sword_tier,
 			"farming_tier": Data.farming_tier,
 			"clean_night_streak": Data.clean_night_streak,
+			"blobs_defeated": Data.blobs_defeated,
+			"best_day_reached": Data.best_day_reached,
+			"best_streak": Data.best_streak,
+			"active_perks": Data.active_perks.duplicate(),
 			"forecast_rain": Data.forecast_rain,
 			"game_mode": int(Data.game_mode),
 			"unlocked_styles": Data.unlocked_styles.duplicate(),
@@ -181,6 +185,13 @@ func load_game(level: Node2D) -> bool:
 	Data.sword_tier = int(g_data.get("sword_tier", 1))
 	Data.farming_tier = int(g_data.get("farming_tier", 1))
 	Data.clean_night_streak = int(g_data.get("clean_night_streak", 0))
+	Data.blobs_defeated = int(g_data.get("blobs_defeated", 0))
+	Data.best_day_reached = int(g_data.get("best_day_reached", 1))
+	Data.best_streak = int(g_data.get("best_streak", 0))
+	Data.active_perks.clear()
+	if g_data.has("active_perks") and g_data["active_perks"] is Dictionary:
+		for pk in g_data["active_perks"].keys():
+			Data.active_perks[str(pk)] = int(g_data["active_perks"][pk])
 	Data.forecast_rain = bool(g_data.get("forecast_rain", false))
 	var raw_mode = g_data.get("game_mode", Enum.GameMode.AUTOMATION)
 	var resolved_mode: Enum.GameMode = Enum.GameMode.AUTOMATION
