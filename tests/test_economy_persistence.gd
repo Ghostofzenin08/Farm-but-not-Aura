@@ -89,6 +89,8 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_button_theme_contrast_and_readability():
 		all_passed = false
+	if not test_dawn_perk_draft_and_multipliers():
+		all_passed = false
 		
 	return all_passed
 
@@ -1749,6 +1751,50 @@ func test_button_theme_contrast_and_readability() -> bool:
 		print("FAILED: Button font_color luminance is too bright for light UI frames: ", font_col)
 		return false
 	print("PASSED: Button theme uses high-contrast dark ink font with warm halo outline.")
+	return true
+
+
+func test_dawn_perk_draft_and_multipliers() -> bool:
+	print("\n[TEST PERK 42] Dawn Perk Draft UI & Perk Multipliers...")
+	Data.active_perks.clear()
+	var choices = Data.get_random_perk_choices(3)
+	if choices.size() != 3:
+		print("FAILED: Expected 3 perk choices, got: ", choices.size())
+		return false
+	
+	Data.apply_perk("crop_value")
+	Data.apply_perk("turret_range")
+	Data.apply_perk("dash_cooldown")
+	
+	Data.items[Enum.Item.TOMATO] = 5
+	Data.shipped_items.clear()
+	Data.gold = 0
+	Data.deposit_shipping_item(Enum.Item.TOMATO, 1) # Base 8G -> +20% = 10G
+	var settlement = Data.settle_daily_shipment()
+	if settlement.get("total", 0) != 10:
+		print("FAILED: Golden Harvest perk did not boost crop payout to 10G. Got: ", settlement.get("total", 0))
+		Data.active_perks.clear()
+		return false
+	
+	var perk_scene = load("res://scenes/ui/perk_draft_ui.tscn")
+	var perk_ui = perk_scene.instantiate()
+	add_child(perk_ui)
+	perk_ui.display_choices(2)
+	if not perk_ui.visible or perk_ui.cards_container.get_child_count() != 3:
+		print("FAILED: PerkDraftUI did not render 3 perk cards.")
+		perk_ui.free()
+		Data.active_perks.clear()
+		return false
+	perk_ui._on_perk_picked("turret_rate")
+	if perk_ui.visible or Data.active_perks.get("turret_rate", 0) != 1:
+		print("FAILED: PerkDraftUI selection did not apply perk and hide.")
+		perk_ui.free()
+		Data.active_perks.clear()
+		return false
+	
+	perk_ui.free()
+	Data.active_perks.clear()
+	print("PASSED: Dawn Perk Draft UI renders 3 cards and applies persistent run multipliers.")
 	return true
 
 
