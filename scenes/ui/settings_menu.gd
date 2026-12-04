@@ -11,6 +11,7 @@ signal closed
 
 @onready var fullscreen_check: CheckBox = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/DisplaySection/FullscreenRow/FullscreenCheck
 @onready var vsync_check: CheckBox = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/DisplaySection/VSyncRow/VSyncCheck
+@onready var controls_toggle_btn: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/DisplaySection/ControlsRow/ControlsToggleBtn
 
 @onready var back_button: Button = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Footer/BackButton
 
@@ -22,6 +23,8 @@ func _ready() -> void:
 	sfx_slider.value_changed.connect(_on_sfx_changed)
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	vsync_check.toggled.connect(_on_vsync_toggled)
+	if controls_toggle_btn:
+		controls_toggle_btn.pressed.connect(_on_controls_toggled)
 	back_button.pressed.connect(_on_back_pressed)
 
 
@@ -49,6 +52,14 @@ func refresh_values() -> void:
 	
 	fullscreen_check.button_pressed = SettingsManager.fullscreen
 	vsync_check.button_pressed = SettingsManager.vsync
+	if controls_toggle_btn:
+		controls_toggle_btn.text = "Arrow Keys" if SettingsManager.control_scheme == "arrows" else "WASD"
+
+
+func _on_controls_toggled() -> void:
+	SettingsManager.toggle_control_scheme()
+	if controls_toggle_btn:
+		controls_toggle_btn.text = "Arrow Keys" if SettingsManager.control_scheme == "arrows" else "WASD"
 
 
 func _on_master_changed(value: float) -> void:
