@@ -6,6 +6,20 @@ Grow crops, ship harvests for gold, construct automated farm & defense machines,
 
 ---
 
+## Download & Play
+
+### Windows (PC)
+1. Download **[Farm-but-not-Aura-Windows.zip](https://github.com/Ghostofzenin08/Farm-but-not-Aura/raw/main/builds/windows/Farm-but-not-Aura-Windows.zip)** (~41 MB).
+2. Extract the `.zip` folder anywhere on your PC.
+3. Double-click **`Farm-but-not-Aura.exe`** to play! *(You can switch between **WASD** and **Arrow Keys** right on the Main Menu.)*
+
+### Android (Mobile)
+1. Download **[Farm-but-not-Aura.apk](https://github.com/Ghostofzenin08/Farm-but-not-Aura/raw/main/builds/android/Farm-but-not-Aura.apk)** (~60 MB) on your Android phone.
+2. Tap the downloaded `.apk` file and allow **"Install from unknown sources"** if prompted.
+3. Launch the game and play using the built-in **on-screen Touch Controls** (Left D-Pad + `ACT`, `TOOL`, `SEED`, `BUILD`, `EAT`, `GEAR`, and `II` Pause).
+
+---
+
 ## Game Modes
 
 Select your preferred playstyle from the Main Menu when starting a new farm:
