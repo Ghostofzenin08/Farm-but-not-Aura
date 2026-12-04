@@ -4,6 +4,9 @@ var direction: Vector2
 var last_direction: Vector2 = Vector2.DOWN
 var speed := 50
 var can_move: bool = true
+var dash_timer: float = 0.0
+var dash_cooldown: float = 0.0
+var dash_direction: Vector2 = Vector2.DOWN
 @onready var move_state_machine = $Animation/AnimationTree.get("parameters/MoveStateMachine/playback")
 @onready var tool_state_machine = $Animation/AnimationTree.get("parameters/ToolStateMachine/playback")
 var current_tool: Enum.Tool = Enum.Tool.AXE
@@ -61,7 +64,11 @@ func _process(delta: float) -> void:
 		$Camera2D.offset = Vector2.ZERO
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if dash_timer > 0.0:
+		dash_timer = maxf(0.0, dash_timer - delta)
+	if dash_cooldown > 0.0:
+		dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	match current_state:
 		Enum.State.DEFAULT:
 			if can_move:
@@ -130,6 +137,22 @@ func get_basic_input():
 	if Input.is_action_just_pressed("build"):
 		current_state = Enum.State.BUILDING
 		current_machine = Data.unlocked_machines[current_machine_index] as Enum.Machine
+	
+	if Input.is_key_pressed(KEY_SHIFT):
+		trigger_dash()
+
+
+func trigger_dash() -> bool:
+	if dash_cooldown > 0.0 or dash_timer > 0.0:
+		return false
+	dash_timer = 0.16
+	dash_cooldown = 1.1
+	dash_direction = direction.normalized() if direction != Vector2.ZERO else last_direction.normalized()
+	if dash_direction == Vector2.ZERO:
+		dash_direction = Vector2.DOWN
+	Data.request_camera_shake(0.1)
+	Data.spawn_floating_text("Dash!", position + Vector2(0, -18), Color(0.55, 0.85, 1.0))
+	return true
 
 
 func get_fishing_input():
@@ -159,6 +182,10 @@ func get_shopping_input():
 
 func move():
 	direction = Input.get_vector("left", "right", "up", "down")
+	if dash_timer > 0.0:
+		velocity = dash_direction * (speed * 2.8)
+		move_and_slide()
+		return
 	var current_speed = speed * 0.55 if Data.energy <= 0.0 else speed
 	velocity = direction * current_speed
 	move_and_slide()
