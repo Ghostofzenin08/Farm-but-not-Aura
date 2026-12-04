@@ -25,6 +25,10 @@ func apply_mode_tuning() -> void:
 
 
 func _draw() -> void:
+	# Warm procedural lantern halo + subtle turret range ring
+	var halo_radius = 24.0 if tier >= 2 else 18.0
+	draw_circle(Vector2(0, -4), halo_radius, Color(1.0, 0.78, 0.3, 0.10))
+	draw_circle(Vector2(0, -4), halo_radius * 0.55, Color(1.0, 0.85, 0.4, 0.14))
 	if tier >= 2:
 		# Draw twin brass barrels on shoulders
 		draw_rect(Rect2(-8, -14, 3, 6), Color(0.85, 0.68, 0.22))
