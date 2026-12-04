@@ -20,13 +20,17 @@ func apply_mode_tuning() -> void:
 	var base_range = 220 if Data.game_mode == Enum.GameMode.AUTOMATION else 150
 	if active_synergy == CropSynergy.WHEAT_RELOAD:
 		base_range += 30
-	max_range = base_range
+	var range_mult = 1.0 + 0.15 * float(Data.active_perks.get("turret_range", 0))
+	max_range = int(round(float(base_range) * range_mult))
 	
 	var base_wait = (0.55 if tier == 2 else 0.65) if Data.game_mode == Enum.GameMode.AUTOMATION else (0.85 if tier == 2 else 1.0)
 	if active_synergy == CropSynergy.CORN_RAPID:
 		base_wait *= 0.72
 	elif active_synergy == CropSynergy.WHEAT_RELOAD:
 		base_wait *= 0.82
+	var rate_stacks = int(Data.active_perks.get("turret_rate", 0))
+	if rate_stacks > 0:
+		base_wait *= pow(0.88, rate_stacks)
 	if has_node("Timer"):
 		$Timer.wait_time = base_wait
 		if $Timer.is_stopped():
