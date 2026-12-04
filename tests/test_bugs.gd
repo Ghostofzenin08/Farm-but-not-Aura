@@ -63,11 +63,16 @@ func _ready() -> void:
 	else:
 		failed += 1
 
+	if test_run_stats_and_perk_save_roundtrip():
+		passed += 1
+	else:
+		failed += 1
+
 	var econ_test_script = load("res://tests/test_economy_persistence.gd")
 	var econ_test = econ_test_script.new()
 	add_child(econ_test)
 	if econ_test.run_all():
-		passed += 41
+		passed += 42
 	else:
 		failed += 1
 	econ_test.free()
@@ -507,5 +512,47 @@ func test_tool_tiers_and_streak_save_roundtrip() -> bool:
 	level.free()
 	SaveManager.delete_save()
 	print("PASSED: Tool tiers and clean night streak persist cleanly through save/load.")
+	return true
+
+
+func test_run_stats_and_perk_save_roundtrip() -> bool:
+	print("\n[TEST 12] Run Stats & Active Perks Save/Load Roundtrip...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	Data.blobs_defeated = 27
+	Data.best_day_reached = 7
+	Data.best_streak = 5
+	Data.active_perks = {"turret_range": 2, "crop_value": 1}
+	
+	if not SaveManager.save_game(level):
+		print("FAILED: SaveManager.save_game failed.")
+		level.free()
+		return false
+	
+	Data.blobs_defeated = 0
+	Data.best_day_reached = 1
+	Data.best_streak = 0
+	Data.active_perks.clear()
+	
+	if not SaveManager.load_game(level):
+		print("FAILED: SaveManager.load_game failed.")
+		level.free()
+		return false
+	
+	if Data.blobs_defeated != 27 or Data.best_day_reached != 7 or Data.best_streak != 5 or Data.active_perks.get("turret_range", 0) != 2:
+		print("FAILED: Run stats or perks did not restore cleanly.")
+		level.free()
+		SaveManager.delete_save()
+		return false
+	
+	Data.blobs_defeated = 0
+	Data.best_day_reached = 1
+	Data.best_streak = 0
+	Data.active_perks.clear()
+	level.free()
+	SaveManager.delete_save()
+	print("PASSED: Run stats and active perks persist cleanly across save/load.")
 	return true
 
