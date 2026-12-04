@@ -79,6 +79,10 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_touch_controls_overlay_and_actions():
 		all_passed = false
+	if not test_dusk_bell_skip_to_night():
+		all_passed = false
+	if not test_boss_hp_bar_hud_and_main_menu_backdrop():
+		all_passed = false
 		
 	return all_passed
 
@@ -1585,6 +1589,66 @@ func test_touch_controls_overlay_and_actions() -> bool:
 	
 	tc.free()
 	print("PASSED: TouchControls handles multi-button input, workshop signal, and modal auto-hide.")
+	return true
+
+
+func test_dusk_bell_skip_to_night() -> bool:
+	print("\n[TEST HOOK 37] Dusk Bell Skip-to-Night Acceleration...")
+	var level_scene = load("res://scenes/levels/level.tscn")
+	var level = level_scene.instantiate()
+	add_child(level)
+	
+	var day_timer = level.get_node("Timers/DayTimer")
+	day_timer.start(450.0)
+	level._process(0.2)
+	if not level.status_hud.dusk_bell_button.visible:
+		print("FAILED: DuskBellButton should be visible during daytime.")
+		level.free()
+		return false
+	
+	level.skip_to_dusk()
+	var daytime_point = 1.0 - (day_timer.time_left / level._day_duration)
+	if daytime_point < 0.57 or level.status_hud.dusk_bell_button.visible:
+		print("FAILED: Dusk Bell did not advance to dusk or hide button. Point: ", daytime_point)
+		level.free()
+		return false
+	
+	level.free()
+	print("PASSED: Dusk Bell advances daytime straight to dusk and hides once night begins.")
+	return true
+
+
+func test_boss_hp_bar_hud_and_main_menu_backdrop() -> bool:
+	print("\n[TEST HOOK 38] Boss Health Bar HUD & MainMenu Twilight Backdrop...")
+	var hud_scene = load("res://scenes/ui/status_hud.tscn")
+	var hud = hud_scene.instantiate()
+	add_child(hud)
+	
+	hud.update_boss_bar(12, 18, true)
+	if not hud.boss_bar_panel.visible or hud.boss_progress_bar.value != 12 or not hud.boss_title_label.text.contains("12 / 18"):
+		print("FAILED: BossHealthBar did not display 12 / 18 correctly.")
+		hud.free()
+		return false
+	
+	hud.update_boss_bar(0, 18, false)
+	if hud.boss_bar_panel.visible:
+		print("FAILED: BossHealthBar did not hide when inactive.")
+		hud.free()
+		return false
+	hud.free()
+	
+	var menu_scene = load("res://scenes/ui/main_menu.tscn")
+	var menu = menu_scene.instantiate()
+	add_child(menu)
+	menu._process(0.1)
+	var subtitle = menu.get_node("CenterContainer/PanelContainer/MarginContainer/VBoxContainer/Header/Subtitle")
+	if not subtitle.text.contains("Fortress by Night"):
+		print("FAILED: MainMenu subtitle missing Fortress by Night hook.")
+		menu.free()
+		return false
+	menu.free()
+	
+	print("PASSED: Boss Health Bar and MainMenu twilight backdrop operate cleanly.")
 	return true
 
 
