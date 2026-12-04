@@ -195,6 +195,7 @@ func death(killed_by_weapon: bool = false):
 	Data.request_camera_shake(0.45)
 	
 	if killed_by_weapon or (Data.game_mode == Enum.GameMode.ACTIVE_COMBAT and is_instance_valid(player) and position.distance_to(player.position) < 90.0):
+		Data.record_blob_defeat()
 		drop_combat_loot()
 		
 	if has_node("AnimationPlayer"):
