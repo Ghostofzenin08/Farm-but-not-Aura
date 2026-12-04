@@ -19,6 +19,7 @@ var aggro_target: Node2D = null
 var aggro_radius: float = 140.0
 var aggro_speed: float = 30.0
 var attack_cooldown: float = 0.0
+var slow_timer: float = 0.0
 
 @onready var player = get_tree().get_first_node_in_group('Player')
 
@@ -66,11 +67,30 @@ func apply_blob_type(type: BlobType) -> void:
 	queue_redraw()
 
 
+func apply_slow(duration: float = 2.0) -> void:
+	slow_timer = maxf(slow_timer, duration)
+
+
 func _draw() -> void:
-	if blob_type == BlobType.GARGANTUAN_BOSS:
-		draw_arc(Vector2.ZERO, 11.0, 0.0, TAU, 20, Color(1.0, 0.2, 0.2, 0.75), 1.5)
-		var crown = PackedVector2Array([Vector2(-5, -9), Vector2(-3, -14), Vector2(0, -10), Vector2(3, -14), Vector2(5, -9)])
-		draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
+	match blob_type:
+		BlobType.SPEED_CRAWLER:
+			# Twin speed fins + cyan streak
+			var left_fin = PackedVector2Array([Vector2(-6, -2), Vector2(-12, -6), Vector2(-4, 2)])
+			var right_fin = PackedVector2Array([Vector2(6, -2), Vector2(12, -6), Vector2(4, 2)])
+			draw_colored_polygon(left_fin, Color(0.35, 0.95, 1.0, 0.85))
+			draw_colored_polygon(right_fin, Color(0.35, 0.95, 1.0, 0.85))
+			draw_line(Vector2(-7, 5), Vector2(7, 5), Color(1.0, 0.9, 0.35, 0.7), 1.5)
+		BlobType.ARMORED_BRUTE:
+			# Heavy steel shoulder & front armor plates
+			draw_rect(Rect2(-9, -6, 4, 10), Color(0.45, 0.50, 0.58))
+			draw_rect(Rect2(5, -6, 4, 10), Color(0.45, 0.50, 0.58))
+			draw_rect(Rect2(-7, -8, 14, 3), Color(0.75, 0.80, 0.86))
+		BlobType.GARGANTUAN_BOSS:
+			draw_arc(Vector2.ZERO, 11.0, 0.0, TAU, 20, Color(1.0, 0.2, 0.2, 0.75), 1.5)
+			var crown = PackedVector2Array([Vector2(-5, -9), Vector2(-3, -14), Vector2(0, -10), Vector2(3, -14), Vector2(5, -9)])
+			draw_colored_polygon(crown, Color(1.0, 0.85, 0.2))
+			draw_line(Vector2(-10, 0), Vector2(-14, -3), Color(0.95, 0.2, 0.25), 2.0)
+			draw_line(Vector2(10, 0), Vector2(14, -3), Color(0.95, 0.2, 0.25), 2.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -79,6 +99,9 @@ func _physics_process(delta: float) -> void:
 	
 	if attack_cooldown > 0.0:
 		attack_cooldown -= delta
+	if slow_timer > 0.0:
+		slow_timer = maxf(0.0, slow_timer - delta)
+	var slow_mult = 0.55 if slow_timer > 0.0 else 1.0
 	
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group('Player')
@@ -102,14 +125,14 @@ func _physics_process(delta: float) -> void:
 	
 	if is_instance_valid(aggro_target):
 		direction = (aggro_target.position - position).normalized()
-		velocity = direction * aggro_speed + push_direction
+		velocity = direction * aggro_speed * slow_mult + push_direction
 		move_and_slide()
 		
 		if position.distance_to(player.position) < 16.0 and attack_cooldown <= 0.0 and active:
 			attack_player()
 	elif is_instance_valid(plant_target):
 		direction = (plant_target.position - position).normalized()
-		velocity = direction * speed + push_direction
+		velocity = direction * speed * slow_mult + push_direction
 		move_and_slide()
 		if position.distance_to(plant_target.position) < 10 and active:
 			plant_target.damage()
