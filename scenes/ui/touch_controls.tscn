@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Theme" uid="uid://rhcgh2v8xs3h" path="res://scenes/ui/game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scenes/ui/touch_controls.gd" id="2_script"]
+[ext_resource type="Script" path="res://scenes/ui/virtual_joystick.gd" id="3_joystick"]
 
 [node name="TouchControls" type="Control"]
 layout_mode = 3
@@ -16,69 +17,25 @@ script = ExtResource("2_script")
 
 [node name="PauseBtn" type="Button" parent="."]
 layout_mode = 1
-offset_left = 20.0
+offset_left = 24.0
 offset_top = 20.0
-offset_right = 96.0
-offset_bottom = 64.0
+offset_right = 152.0
+offset_bottom = 78.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "II"
+theme_override_font_sizes/font_size = 20
+text = "|| PAUSE"
 
-[node name="LeftPad" type="Control" parent="."]
+[node name="VirtualJoystick" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 28.0
-offset_top = -220.0
-offset_right = 228.0
-offset_bottom = -20.0
+offset_left = 36.0
+offset_top = -276.0
+offset_right = 276.0
+offset_bottom = -36.0
 grow_vertical = 0
-mouse_filter = 2
-
-[node name="UpBtn" type="Button" parent="LeftPad"]
-modulate = Color(1, 1, 1, 0.78)
-layout_mode = 0
-offset_left = 68.0
-offset_top = 0.0
-offset_right = 132.0
-offset_bottom = 60.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = "^"
-
-[node name="DownBtn" type="Button" parent="LeftPad"]
-modulate = Color(1, 1, 1, 0.78)
-layout_mode = 0
-offset_left = 68.0
-offset_top = 132.0
-offset_right = 132.0
-offset_bottom = 192.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = "v"
-
-[node name="LeftBtn" type="Button" parent="LeftPad"]
-modulate = Color(1, 1, 1, 0.78)
-layout_mode = 0
-offset_left = 0.0
-offset_top = 66.0
-offset_right = 64.0
-offset_bottom = 126.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = "<"
-
-[node name="RightBtn" type="Button" parent="LeftPad"]
-modulate = Color(1, 1, 1, 0.78)
-layout_mode = 0
-offset_left = 136.0
-offset_top = 66.0
-offset_right = 200.0
-offset_bottom = 126.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = ">"
+script = ExtResource("3_joystick")
 
 [node name="RightPad" type="Control" parent="."]
 layout_mode = 1
@@ -87,76 +44,76 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -220.0
+offset_left = -436.0
+offset_top = -280.0
 offset_right = -24.0
-offset_bottom = -20.0
+offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 
 [node name="ActBtn" type="Button" parent="RightPad"]
-modulate = Color(0.9, 1, 0.9, 0.85)
 layout_mode = 0
-offset_left = 148.0
-offset_top = 104.0
-offset_right = 248.0
-offset_bottom = 192.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = "ACT"
-
-[node name="ToolBtn" type="Button" parent="RightPad"]
-modulate = Color(1, 1, 1, 0.78)
-layout_mode = 0
-offset_left = 44.0
+offset_left = 264.0
 offset_top = 128.0
-offset_right = 134.0
-offset_bottom = 192.0
+offset_right = 408.0
+offset_bottom = 248.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "TOOL"
-
-[node name="SeedBtn" type="Button" parent="RightPad"]
-modulate = Color(1, 1, 1, 0.78)
-layout_mode = 0
-offset_left = 44.0
-offset_top = 54.0
-offset_right = 134.0
-offset_bottom = 114.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "SEED"
+theme_override_font_sizes/font_size = 22
+text = "USE
+(Tool/Hit)"
 
 [node name="BuildBtn" type="Button" parent="RightPad"]
-modulate = Color(1, 1, 1, 0.78)
 layout_mode = 0
-offset_left = 148.0
-offset_top = 34.0
-offset_right = 248.0
-offset_bottom = 92.0
+offset_left = 264.0
+offset_top = 24.0
+offset_right = 408.0
+offset_bottom = 112.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "BUILD"
+theme_override_font_sizes/font_size = 18
+text = "BUILD
+(Machine)"
+
+[node name="ToolBtn" type="Button" parent="RightPad"]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 152.0
+offset_right = 250.0
+offset_bottom = 248.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "NEXT
+TOOL"
+
+[node name="SeedBtn" type="Button" parent="RightPad"]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 48.0
+offset_right = 250.0
+offset_bottom = 136.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "NEXT
+SEED"
 
 [node name="EatBtn" type="Button" parent="RightPad"]
-modulate = Color(1, 0.9, 0.9, 0.78)
 layout_mode = 0
-offset_left = -46.0
-offset_top = 128.0
-offset_right = 32.0
-offset_bottom = 192.0
+offset_left = 0.0
+offset_top = 152.0
+offset_right = 116.0
+offset_bottom = 248.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 15
-text = "EAT"
+theme_override_font_sizes/font_size = 18
+text = "EAT
+(+25 HP)"
 
 [node name="GearBtn" type="Button" parent="RightPad"]
-modulate = Color(0.9, 0.95, 1, 0.78)
 layout_mode = 0
-offset_left = -46.0
-offset_top = 54.0
-offset_right = 32.0
-offset_bottom = 114.0
+offset_left = 0.0
+offset_top = 48.0
+offset_right = 116.0
+offset_bottom = 136.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 15
-text = "GEAR"
+theme_override_font_sizes/font_size = 18
+text = "GEAR
+(Upgrade)"
