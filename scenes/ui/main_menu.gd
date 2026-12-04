@@ -12,9 +12,14 @@ extends Control
 @onready var mode_select_dialog: Control = $ModeSelectDialog
 @onready var save_info_label: Label = $CenterContainer/PanelContainer/MarginContainer/VBoxContainer/SaveInfoLabel
 @onready var bg_music: AudioStreamPlayer = $BGMusic
+@onready var background_rect: ColorRect = $BackgroundColor
+
+var _anim_time: float = 0.0
 
 
 func _ready() -> void:
+	if background_rect:
+		background_rect.visible = false
 	continue_btn.pressed.connect(_on_continue_pressed)
 	new_game_btn.pressed.connect(_on_new_game_pressed)
 	settings_btn.pressed.connect(_on_settings_pressed)
@@ -68,6 +73,51 @@ func update_save_state() -> void:
 		continue_btn.text = "Continue (No Save)"
 		save_info_label.text = "No saved farm found. Start a new farm!"
 		save_info_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5, 1))
+
+
+func _process(delta: float) -> void:
+	_anim_time += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	var w = size.x
+	var h = size.y
+	if w <= 0 or h <= 0:
+		return
+	# Twilight sky gradient bands
+	draw_rect(Rect2(0, 0, w, h), Color(0.07, 0.09, 0.16))
+	draw_rect(Rect2(0, h * 0.48, w, h * 0.22), Color(0.11, 0.13, 0.22))
+	draw_rect(Rect2(0, h * 0.68, w, h * 0.32), Color(0.06, 0.11, 0.09))
+	
+	# Moon & soft halo
+	var moon_pos = Vector2(w * 0.82, h * 0.18)
+	draw_circle(moon_pos, 58.0, Color(0.85, 0.9, 1.0, 0.08))
+	draw_circle(moon_pos, 34.0, Color(0.95, 0.96, 0.88, 0.88))
+	
+	# Twinkling stars
+	for i in range(18):
+		var sx = fmod(float(i * 197 + 43), w)
+		var sy = fmod(float(i * 89 + 21), h * 0.48)
+		var alpha = 0.35 + 0.45 * sin(_anim_time * 2.0 + float(i))
+		draw_circle(Vector2(sx, sy), 2.0, Color(0.9, 0.95, 1.0, alpha))
+	
+	# Horizon spiked barricades & glowing turret lanterns
+	var horizon_y = h * 0.68
+	for x_step in range(0, int(w), 64):
+		var fx = float(x_step)
+		draw_rect(Rect2(fx, horizon_y - 18.0, 8.0, 22.0), Color(0.14, 0.10, 0.08))
+		draw_rect(Rect2(fx - 6.0, horizon_y - 10.0, 24.0, 4.0), Color(0.20, 0.16, 0.14))
+	for tx in [w * 0.14, w * 0.86]:
+		draw_circle(Vector2(tx, horizon_y - 34.0), 42.0 + sin(_anim_time * 3.0) * 4.0, Color(1.0, 0.72, 0.22, 0.12))
+		draw_rect(Rect2(tx - 6.0, horizon_y - 42.0, 12.0, 42.0), Color(0.18, 0.12, 0.09))
+		draw_circle(Vector2(tx, horizon_y - 44.0), 8.0, Color(1.0, 0.82, 0.30, 0.9))
+	
+	# Drifting fireflies & nocturnal slime silhouettes
+	for j in range(10):
+		var fx = fmod(float(j * 223) + _anim_time * (18.0 + float(j % 3) * 8.0), w)
+		var fy = horizon_y - 30.0 + sin(_anim_time * 1.8 + float(j)) * 28.0
+		draw_circle(Vector2(fx, fy), 3.0, Color(0.65, 1.0, 0.45, 0.55))
 
 
 func _on_controls_pressed() -> void:
