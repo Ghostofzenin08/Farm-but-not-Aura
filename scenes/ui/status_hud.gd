@@ -1,6 +1,7 @@
 extends Control
 
 signal guide_requested
+signal dusk_bell_pressed
 
 @onready var mode_label: Label = $MarginContainer/PanelContainer/HBoxContainer/ModeBadge
 @onready var threat_label: Label = $MarginContainer/PanelContainer/HBoxContainer/ThreatLabel
@@ -8,9 +9,13 @@ signal guide_requested
 @onready var gold_label: Label = $MarginContainer/PanelContainer/HBoxContainer/GoldLabel
 @onready var energy_label: Label = $MarginContainer/PanelContainer/HBoxContainer/EnergyLabel
 @onready var help_button: Button = $MarginContainer/PanelContainer/HBoxContainer/HelpButton
+@onready var dusk_bell_button: Button = $MarginContainer/PanelContainer/HBoxContainer/DuskBellButton
 @onready var wave_banner: PanelContainer = $WaveBanner
 @onready var wave_label: Label = $WaveBanner/WaveLabel
 @onready var workshop_prompt: PanelContainer = $WorkshopPrompt
+@onready var boss_bar_panel: PanelContainer = $BossBarPanel
+@onready var boss_title_label: Label = $BossBarPanel/VBoxContainer/BossTitleLabel
+@onready var boss_progress_bar: ProgressBar = $BossBarPanel/VBoxContainer/BossProgressBar
 
 var _banner_tween: Tween = null
 
@@ -21,6 +26,8 @@ func _ready() -> void:
 	Data.game_mode_changed.connect(_on_game_mode_changed)
 	if help_button:
 		help_button.pressed.connect(func(): guide_requested.emit())
+	if dusk_bell_button:
+		dusk_bell_button.pressed.connect(func(): dusk_bell_pressed.emit())
 	update_display()
 
 
@@ -81,6 +88,23 @@ func show_wave_banner(banner_text: String, accent_color: Color = Color(1.0, 0.75
 func set_workshop_prompt_visible(show_prompt: bool) -> void:
 	if workshop_prompt:
 		workshop_prompt.visible = show_prompt
+
+
+func set_dusk_bell_visible(can_skip: bool) -> void:
+	if dusk_bell_button:
+		dusk_bell_button.visible = can_skip
+
+
+func update_boss_bar(boss_hp: int, boss_max_hp: int, active: bool) -> void:
+	if not boss_bar_panel:
+		return
+	boss_bar_panel.visible = active
+	if active:
+		if boss_progress_bar:
+			boss_progress_bar.max_value = max(1, boss_max_hp)
+			boss_progress_bar.value = clampi(boss_hp, 0, boss_max_hp)
+		if boss_title_label:
+			boss_title_label.text = "GARGANTUAN BLOB (%d / %d)" % [maxi(0, boss_hp), boss_max_hp]
 
 
 func _on_game_mode_changed(_new_mode: int) -> void:
