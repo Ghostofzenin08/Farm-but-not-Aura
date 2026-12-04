@@ -95,10 +95,12 @@ func _physics_process(delta: float) -> void:
 
 func get_basic_input():
 	if Input.is_action_just_pressed("tool_forward") or Input.is_action_just_pressed("tool_backward"):
-		var dir = Input.get_axis("tool_backward", "tool_forward")
-		current_tool = posmod(current_tool + int(dir), Enum.Tool.size()) as Enum.Tool
+		var dir = (1 if Input.is_action_just_pressed("tool_forward") else 0) - (1 if Input.is_action_just_pressed("tool_backward") else 0)
+		current_tool = posmod(current_tool + dir, Enum.Tool.size()) as Enum.Tool
 		$ToolUI.reveal(true)
-		get_tree().get_first_node_in_group("ResourceUI").visible = current_tool == Enum.Tool.SEED
+		var resource_ui = get_tree().get_first_node_in_group("ResourceUI")
+		if resource_ui:
+			resource_ui.visible = current_tool == Enum.Tool.SEED
 		if Data.tutorial_step == 1 and current_tool == Enum.Tool.HOE:
 			Data.advance_tutorial(1)
 	
@@ -166,8 +168,8 @@ func get_building_input():
 		current_state = Enum.State.DEFAULT
 	
 	if Input.is_action_just_pressed("tool_forward") or Input.is_action_just_pressed("tool_backward"):
-		var dir = Input.get_axis("tool_backward", "tool_forward")
-		current_machine_index = posmod(current_machine_index + int(dir), Data.unlocked_machines.size())
+		var dir = (1 if Input.is_action_just_pressed("tool_forward") else 0) - (1 if Input.is_action_just_pressed("tool_backward") else 0)
+		current_machine_index = posmod(current_machine_index + dir, Data.unlocked_machines.size())
 		current_machine = Data.unlocked_machines[current_machine_index] as Enum.Machine
 		machine_change.emit(current_machine)
 
