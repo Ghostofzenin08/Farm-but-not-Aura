@@ -93,6 +93,8 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_midgame_pause_menu_and_settings_controls_toggle():
 		all_passed = false
+	if not test_tool_cycling_tap_input_does_not_freeze_on_axe():
+		all_passed = false
 		
 	return all_passed
 
@@ -1833,6 +1835,37 @@ func test_midgame_pause_menu_and_settings_controls_toggle() -> bool:
 	settings.free()
 	
 	print("PASSED: Mid-game StatusHUD Menu button and SettingsMenu WASD/Arrows toggle work cleanly.")
+	return true
+
+
+func test_tool_cycling_tap_input_does_not_freeze_on_axe() -> bool:
+	print("\n[TEST TOOL 44] Tool Cycling Same-Frame Tap Input (Touch/Quick-Tap)...")
+	var player_scene = load("res://scenes/characters/player.tscn")
+	var player = player_scene.instantiate()
+	add_child(player)
+	player.current_tool = Enum.Tool.AXE
+	
+	# Simulate touch button tap: action_press + action_release on the same frame
+	Input.action_press("tool_forward")
+	Input.action_release("tool_forward")
+	player.get_basic_input()
+	
+	if player.current_tool != Enum.Tool.HOE:
+		print("FAILED: Tool cycling froze on AXE! Expected HOE (1), got: ", player.current_tool)
+		player.free()
+		return false
+	
+	Input.action_press("tool_forward")
+	Input.action_release("tool_forward")
+	player.get_basic_input()
+	
+	if player.current_tool != Enum.Tool.SWORD:
+		print("FAILED: Second tool cycling step failed! Expected SWORD (2), got: ", player.current_tool)
+		player.free()
+		return false
+	
+	player.free()
+	print("PASSED: Tool cycling advances and reverses cleanly on same-frame tap inputs.")
 	return true
 
 
