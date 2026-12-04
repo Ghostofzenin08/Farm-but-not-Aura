@@ -8,6 +8,9 @@ Grow crops, ship harvests for gold, construct automated farm & defense machines,
 
 ## Download & Play
 
+### Play Instantly in Browser (No Download!)
+- **[Play Farm but not aura Online](https://ghostofzenin08.github.io/Farm-but-not-Aura/)** *(Hosted via GitHub Pages from `builds/web/` — works directly in Chrome, Edge, or Firefox!)*
+
 ### Windows (PC)
 1. Download **[Farm-but-not-Aura-Windows.zip](https://github.com/Ghostofzenin08/Farm-but-not-Aura/raw/main/builds/windows/Farm-but-not-Aura-Windows.zip)** (~41 MB).
 2. Extract the `.zip` folder anywhere on your PC.
