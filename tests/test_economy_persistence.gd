@@ -1563,14 +1563,15 @@ func test_touch_controls_overlay_and_actions() -> bool:
 		return false
 	
 	tc.update_for_player_state(Enum.State.DEFAULT)
-	tc.pad_right.button_down.emit()
-	if not Input.is_action_pressed("right"):
-		print("FAILED: TouchControls D-Pad right did not press 'right' action.")
+	tc.joystick.size = Vector2(240, 240)
+	tc.joystick._update_stick(Vector2(220, 120))
+	if tc.joystick.get_output().x <= 0.5 or not Input.is_action_pressed("right"):
+		print("FAILED: VirtualJoystick right drag did not press 'right' action.")
 		tc.free()
 		return false
-	tc.pad_right.button_up.emit()
-	if Input.is_action_pressed("right"):
-		print("FAILED: TouchControls D-Pad right did not release 'right' action.")
+	tc.joystick._reset_stick()
+	if tc.joystick.get_output() != Vector2.ZERO or Input.is_action_pressed("right"):
+		print("FAILED: VirtualJoystick reset did not release 'right' action.")
 		tc.free()
 		return false
 	
