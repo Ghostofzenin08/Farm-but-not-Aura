@@ -140,6 +140,18 @@ var sword_tier: int = 1
 var farming_tier: int = 1
 var crops_lost_today: int = 0
 var clean_night_streak: int = 0
+var active_perks: Dictionary = {}
+var blobs_defeated: int = 0
+var best_day_reached: int = 1
+var best_streak: int = 0
+
+const PERK_POOL = [
+	{"id": "turret_range", "title": "Eagle-Eye Turrets", "desc": "+15% Scarecrow detection range", "accent": Color(0.35, 0.85, 1.0)},
+	{"id": "turret_rate", "title": "Overclocked Gears", "desc": "+12% Scarecrow fire rate", "accent": Color(1.0, 0.78, 0.25)},
+	{"id": "crop_value", "title": "Golden Harvest", "desc": "+20% Gold from shipped crops", "accent": Color(0.95, 0.85, 0.2)},
+	{"id": "spike_thorns", "title": "Reinforced Spikes", "desc": "+1 extra recoil hit on Spiked Barricades", "accent": Color(1.0, 0.45, 0.3)},
+	{"id": "dash_cooldown", "title": "Windstep Boots", "desc": "-30% Combat Dash cooldown", "accent": Color(0.7, 0.55, 1.0)}
+]
 
 signal game_mode_changed(new_mode: Enum.GameMode)
 signal gold_changed(new_gold: int)
@@ -185,6 +197,8 @@ func change_gold(amount: int) -> void:
 
 func set_day(new_day: int) -> void:
 	day = new_day
+	if day > best_day_reached:
+		best_day_reached = day
 	day_changed.emit(day)
 
 func advance_tutorial(step_done: int) -> void:
@@ -249,10 +263,26 @@ func upgrade_farming_tools() -> bool:
 	return false
 
 
+func get_random_perk_choices(count: int = 3) -> Array:
+	var pool = PERK_POOL.duplicate(true)
+	pool.shuffle()
+	return pool.slice(0, mini(count, pool.size()))
+
+
+func apply_perk(perk_id: String) -> void:
+	active_perks[perk_id] = int(active_perks.get(perk_id, 0)) + 1
+
+
+func record_blob_defeat() -> void:
+	blobs_defeated += 1
+
+
 func settle_night_defense_bonus() -> Dictionary:
 	var wave_bonus: int = 0
 	if crops_lost_today == 0:
 		clean_night_streak += 1
+		if clean_night_streak > best_streak:
+			best_streak = clean_night_streak
 		wave_bonus = 10 + mini(clean_night_streak - 1, 5) * 2
 		change_gold(wave_bonus)
 	else:
@@ -267,10 +297,11 @@ func settle_night_defense_bonus() -> Dictionary:
 func settle_daily_shipment() -> Dictionary:
 	var total_payout: int = 0
 	var breakdown: Dictionary = {}
+	var crop_mult = 1.0 + 0.20 * float(active_perks.get("crop_value", 0))
 	for item_enum in shipped_items.keys():
 		var count: int = shipped_items[item_enum]
 		var unit_price: int = ITEM_PRICES.get(item_enum, 1)
-		var subtotal: int = count * unit_price
+		var subtotal: int = roundi(float(count * unit_price) * crop_mult)
 		total_payout += subtotal
 		breakdown[item_enum] = {
 			"count": count,
