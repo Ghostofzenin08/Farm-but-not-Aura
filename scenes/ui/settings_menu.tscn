@@ -173,6 +173,21 @@ text = "Vertical Sync (VSync)"
 layout_mode = 2
 button_pressed = true
 
+[node name="ControlsRow" type="HBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/DisplaySection"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/DisplaySection/ControlsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Movement Keys"
+
+[node name="ControlsToggleBtn" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer/DisplaySection/ControlsRow"]
+custom_minimum_size = Vector2(140, 32)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "WASD"
+
 [node name="HSeparator3" type="HSeparator" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 
