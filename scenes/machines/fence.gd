@@ -56,7 +56,10 @@ func damage(amount: int = 1, attacker: Node2D = null) -> void:
 	
 	if tier >= 2 and is_instance_valid(attacker) and attacker.has_method("hit"):
 		var knock = (attacker.position - position).normalized() if attacker.position != position else Vector2.UP
-		attacker.hit(Enum.Tool.SWORD, knock)
+		var hits = 1 + int(Data.active_perks.get("spike_thorns", 0))
+		for _i in range(hits):
+			if is_instance_valid(attacker) and attacker.get("active") != false:
+				attacker.hit(Enum.Tool.SWORD, knock)
 		Data.spawn_floating_text("Spike Hit!", position + Vector2(0, -22), Color(1.0, 0.85, 0.2))
 	
 	if health <= 0:
