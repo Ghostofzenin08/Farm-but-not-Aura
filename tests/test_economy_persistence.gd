@@ -83,6 +83,12 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_boss_hp_bar_hud_and_main_menu_backdrop():
 		all_passed = false
+	if not test_crop_powered_scarecrow_synergy():
+		all_passed = false
+	if not test_player_dash_and_touch_dash_button():
+		all_passed = false
+	if not test_button_theme_contrast_and_readability():
+		all_passed = false
 		
 	return all_passed
 
@@ -1649,6 +1655,100 @@ func test_boss_hp_bar_hud_and_main_menu_backdrop() -> bool:
 	menu.free()
 	
 	print("PASSED: Boss Health Bar and MainMenu twilight backdrop operate cleanly.")
+	return true
+
+
+func test_crop_powered_scarecrow_synergy() -> bool:
+	print("\n[TEST SYNERGY 39] Crop-Powered Turret Synergies & Tomato Slow...")
+	var container = Node2D.new()
+	add_child(container)
+	var scarecrow_scene = load("res://scenes/machines/scare_crow.tscn")
+	var scarecrow = scarecrow_scene.instantiate()
+	container.add_child(scarecrow)
+	scarecrow.position = Vector2(160, 160)
+	
+	var plant_scene = load("res://scenes/objects/plant.tscn")
+	var plant = plant_scene.instantiate()
+	var plant_res = PlantResource.new()
+	plant_res.setup(Enum.Seed.PUMPKIN, Enum.Item.PUMPKIN)
+	plant.setup(Vector2i(10, 10), container, plant_res, func(_c): pass)
+	plant.position = Vector2(172, 160)
+	
+	var syn = scarecrow.evaluate_crop_synergy()
+	if syn != scarecrow.CropSynergy.PUMPKIN_HEAVY:
+		print("FAILED: Scarecrow did not detect nearby Pumpkin synergy. Got: ", syn)
+		container.free()
+		return false
+	
+	var blob_scene = load("res://scenes/objects/blob.tscn")
+	var blob = blob_scene.instantiate()
+	container.add_child(blob)
+	blob.health = 5
+	var proj_scene = load("res://scenes/machines/projectile.tscn")
+	var proj = proj_scene.instantiate()
+	container.add_child(proj)
+	proj.setup(blob.position, Vector2.RIGHT, scarecrow.CropSynergy.PUMPKIN_HEAVY)
+	proj._on_body_entered(blob)
+	if blob.health != 3:
+		print("FAILED: Pumpkin Heavy projectile did not deal 2 damage! HP: ", blob.health)
+		container.free()
+		return false
+	
+	blob.apply_slow(2.0)
+	if blob.slow_timer != 2.0:
+		print("FAILED: Tomato slow did not set slow_timer.")
+		container.free()
+		return false
+	
+	container.free()
+	print("PASSED: Crop-Powered Turret Synergies buff Scarecrow shots and apply effects.")
+	return true
+
+
+func test_player_dash_and_touch_dash_button() -> bool:
+	print("\n[TEST COMBAT 40] Active Combat Player Dash & TouchControls Dash Button...")
+	var player_scene = load("res://scenes/characters/player.tscn")
+	var player = player_scene.instantiate()
+	add_child(player)
+	
+	if not player.trigger_dash() or player.dash_timer <= 0.0 or player.dash_cooldown <= 0.0:
+		print("FAILED: Player.trigger_dash did not activate dash timer and cooldown.")
+		player.free()
+		return false
+	
+	if player.trigger_dash():
+		print("FAILED: Player.trigger_dash should respect cooldown.")
+		player.free()
+		return false
+	player.free()
+	
+	var tc_scene = load("res://scenes/ui/touch_controls.tscn")
+	var tc = tc_scene.instantiate()
+	add_child(tc)
+	var dash_emitted = [false]
+	tc.dash_requested.connect(func(): dash_emitted[0] = true)
+	tc.dash_btn.pressed.emit()
+	if not dash_emitted[0]:
+		print("FAILED: TouchControls DashBtn did not emit dash_requested.")
+		tc.free()
+		return false
+	tc.free()
+	
+	print("PASSED: Player Dash and TouchControls Dash button work with cooldown.")
+	return true
+
+
+func test_button_theme_contrast_and_readability() -> bool:
+	print("\n[TEST UI 41] GameTheme Button Font Contrast on Light Frames...")
+	var theme_res = load("res://scenes/ui/game_theme.tres") as Theme
+	if not theme_res:
+		print("FAILED: Could not load game_theme.tres.")
+		return false
+	var font_col = theme_res.get_color("font_color", "Button")
+	if font_col.get_luminance() >= 0.25:
+		print("FAILED: Button font_color luminance is too bright for light UI frames: ", font_col)
+		return false
+	print("PASSED: Button theme uses high-contrast dark ink font with warm halo outline.")
 	return true
 
 
