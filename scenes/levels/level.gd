@@ -26,6 +26,7 @@ var raining: bool:
 @onready var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
 @onready var touch_controls = $Overlay/CanvasLayer.get_node_or_null("TouchControls")
 var _hud_refresh_timer: float = 0.0
+var _day_duration: float = 450.0
 @export var daytime_color: Gradient
 @export var rain_color: Color
 @export var volume_curve: Curve
@@ -252,11 +253,13 @@ func _ready() -> void:
 	var status_hud = $Overlay/CanvasLayer.get_node_or_null("StatusHUD")
 	if status_hud and not status_hud.guide_requested.is_connected(open_tutorial_guide):
 		status_hud.guide_requested.connect(open_tutorial_guide)
+	if status_hud and not status_hud.dusk_bell_pressed.is_connected(skip_to_dusk):
+		status_hud.dusk_bell_pressed.connect(skip_to_dusk)
 	Data.floating_text_requested.connect(_on_floating_text_requested)
 
 
 func _process(delta: float) -> void:
-	var daytime_point = 1 - ($Timers/DayTimer.time_left / $Timers/DayTimer.wait_time)
+	var daytime_point = clampf(1.0 - ($Timers/DayTimer.time_left / _day_duration), 0.0, 1.0)
 	var color = daytime_color.sample(daytime_point).lerp(rain_color, 0.5 if raining else 0.0)
 	$Music/BGMusic.volume_db = volume_curve.sample(daytime_point)
 	$Overlay/DayTimeColor.color = color
@@ -308,9 +311,21 @@ func _process(delta: float) -> void:
 	if _hud_refresh_timer >= 0.15:
 		_hud_refresh_timer = 0.0
 		if status_hud and status_hud.has_method("set_threat_count"):
-			var blob_count = get_tree().get_nodes_in_group('Blobs').size()
+			var blobs = get_tree().get_nodes_in_group('Blobs')
 			var is_night = daytime_point >= 0.60
-			status_hud.set_threat_count(blob_count, is_night)
+			status_hud.set_threat_count(blobs.size(), is_night)
+			if status_hud.has_method("set_dusk_bell_visible"):
+				status_hud.set_dusk_bell_visible(daytime_point < 0.58)
+			if status_hud.has_method("update_boss_bar"):
+				var active_boss = null
+				for b in blobs:
+					if is_instance_valid(b) and b.get("active") != false and b.get("blob_type") == b.BlobType.GARGANTUAN_BOSS:
+						active_boss = b
+						break
+				if active_boss:
+					status_hud.update_boss_bar(active_boss.health, 18, true)
+				else:
+					status_hud.update_boss_bar(0, 18, false)
 		if status_hud and status_hud.has_method("set_workshop_prompt_visible"):
 			var near_machine := false
 			if player.current_state == Enum.State.DEFAULT:
@@ -403,7 +418,7 @@ func level_reset():
 	$Layers/SoilWaterLayer.clear()
 	$Overlay/CanvasLayer/PlantInfoContainer.update_all()
 	
-	$Timers/DayTimer.start()
+	$Timers/DayTimer.start(_day_duration)
 	current_wave_phase = 0
 	boss_spawned_today = false
 	$Timers/BlobTimer.wait_time = get_blob_spawn_interval(false)
@@ -531,9 +546,25 @@ func _open_nearest_workshop_or_gear() -> void:
 			player.current_state = Enum.State.SHOP
 
 
+func skip_to_dusk() -> void:
+	if not has_node("Timers/DayTimer"):
+		return
+	var day_timer = $Timers/DayTimer
+	var daytime_point = 1.0 - (day_timer.time_left / _day_duration)
+	if daytime_point < 0.58:
+		day_timer.start(_day_duration * 0.42)
+		Data.request_camera_shake(0.2)
+		Data.spawn_floating_text("Dusk Bell Rung!", player.position + Vector2(0, -24), Color(1.0, 0.85, 0.25))
+		if status_hud and status_hud.has_method("set_dusk_bell_visible"):
+			status_hud.set_dusk_bell_visible(false)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_U:
-		_open_nearest_workshop_or_gear()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_U:
+			_open_nearest_workshop_or_gear()
+		elif event.keycode == KEY_B and player.current_state == Enum.State.DEFAULT:
+			skip_to_dusk()
 
 
 func _on_floating_text_requested(text: String, world_pos: Vector2, color: Color) -> void:
