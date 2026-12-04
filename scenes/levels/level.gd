@@ -258,6 +258,8 @@ func _ready() -> void:
 		status_hud.guide_requested.connect(open_tutorial_guide)
 	if status_hud and not status_hud.dusk_bell_pressed.is_connected(skip_to_dusk):
 		status_hud.dusk_bell_pressed.connect(skip_to_dusk)
+	if status_hud and not status_hud.pause_requested.is_connected(_on_status_hud_pause_requested):
+		status_hud.pause_requested.connect(_on_status_hud_pause_requested)
 	Data.floating_text_requested.connect(_on_floating_text_requested)
 
 
@@ -571,6 +573,12 @@ func skip_to_dusk() -> void:
 		Data.spawn_floating_text("Dusk Bell Rung!", player.position + Vector2(0, -24), Color(1.0, 0.85, 0.25))
 		if status_hud and status_hud.has_method("set_dusk_bell_visible"):
 			status_hud.set_dusk_bell_visible(false)
+
+
+func _on_status_hud_pause_requested() -> void:
+	var pause_menu = $Overlay/CanvasLayer.get_node_or_null("PauseMenu")
+	if pause_menu and pause_menu.has_method("toggle_pause"):
+		pause_menu.toggle_pause()
 
 
 func _unhandled_input(event: InputEvent) -> void:
