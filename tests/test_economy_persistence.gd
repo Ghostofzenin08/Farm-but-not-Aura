@@ -91,6 +91,8 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_dawn_perk_draft_and_multipliers():
 		all_passed = false
+	if not test_midgame_pause_menu_and_settings_controls_toggle():
+		all_passed = false
 		
 	return all_passed
 
@@ -1795,6 +1797,42 @@ func test_dawn_perk_draft_and_multipliers() -> bool:
 	perk_ui.free()
 	Data.active_perks.clear()
 	print("PASSED: Dawn Perk Draft UI renders 3 cards and applies persistent run multipliers.")
+	return true
+
+
+func test_midgame_pause_menu_and_settings_controls_toggle() -> bool:
+	print("\n[TEST UI 43] Mid-Game StatusHUD Menu Button & Settings Controls Toggle...")
+	var hud_scene = load("res://scenes/ui/status_hud.tscn")
+	var hud = hud_scene.instantiate()
+	add_child(hud)
+	var pause_emitted = [false]
+	hud.pause_requested.connect(func(): pause_emitted[0] = true)
+	hud.menu_button.pressed.emit()
+	if not pause_emitted[0]:
+		print("FAILED: StatusHUD MenuButton did not emit pause_requested.")
+		hud.free()
+		return false
+	hud.free()
+	
+	var settings_scene = load("res://scenes/ui/settings_menu.tscn")
+	var settings = settings_scene.instantiate()
+	add_child(settings)
+	SettingsManager.set_control_scheme("wasd")
+	settings.reveal()
+	if settings.controls_toggle_btn.text != "WASD":
+		print("FAILED: SettingsMenu controls_toggle_btn expected WASD, got: ", settings.controls_toggle_btn.text)
+		settings.free()
+		return false
+	settings._on_controls_toggled()
+	if SettingsManager.control_scheme != "arrows" or settings.controls_toggle_btn.text != "Arrow Keys":
+		print("FAILED: SettingsMenu mid-game controls toggle did not switch to Arrow Keys.")
+		settings.free()
+		SettingsManager.set_control_scheme("wasd")
+		return false
+	SettingsManager.set_control_scheme("wasd")
+	settings.free()
+	
+	print("PASSED: Mid-game StatusHUD Menu button and SettingsMenu WASD/Arrows toggle work cleanly.")
 	return true
 
 
