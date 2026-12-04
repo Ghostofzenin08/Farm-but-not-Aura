@@ -29,7 +29,8 @@ func _draw() -> void:
 		draw_rect(Rect2(-8, -5, 16, 3), Color(0.42, 0.42, 0.45))
 		draw_line(Vector2(-6, -11), Vector2(5, -3), Color(0.35, 0.26, 0.18), 2.0)
 		
-		# Steel spikes on top
+		# Steel spikes on top + warm ember lantern glow
+		draw_circle(Vector2(0, -10), 14.0, Color(1.0, 0.65, 0.25, 0.09))
 		var spike_left = PackedVector2Array([Vector2(-6, -14), Vector2(-4, -20), Vector2(-2, -14)])
 		var spike_center = PackedVector2Array([Vector2(-1, -14), Vector2(0, -22), Vector2(1, -14)])
 		var spike_right = PackedVector2Array([Vector2(2, -14), Vector2(4, -20), Vector2(6, -14)])
