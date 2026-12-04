@@ -63,7 +63,10 @@ func update_save_state() -> void:
 			saved_mode = Enum.GameMode.ACTIVE_COMBAT
 		var mode_name = Data.GAME_MODE_INFO.get(saved_mode, Data.GAME_MODE_INFO[Enum.GameMode.AUTOMATION]).get("name", "Automation Defense")
 		var day_num = int(info.get("day", 1))
-		save_info_label.text = "Saved Farm: Day %d - %s" % [day_num, mode_name]
+		var best_day = int(info.get("best_day_reached", day_num))
+		var slain = int(info.get("blobs_defeated", 0))
+		var streak = int(info.get("best_streak", 0))
+		save_info_label.text = "Saved: Day %d (%s) | Best Day: %d | Slain: %d | Streak: %d" % [day_num, mode_name, best_day, slain, streak]
 		if saved_mode == Enum.GameMode.ACTIVE_COMBAT:
 			save_info_label.add_theme_color_override("font_color", Color(0.95, 0.55, 0.35, 1))
 		else:
