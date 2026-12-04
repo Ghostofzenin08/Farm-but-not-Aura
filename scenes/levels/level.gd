@@ -410,6 +410,17 @@ func day_restart():
 			await summary.confirmed
 			player.current_state = Enum.State.DEFAULT
 	
+	var perk_ui = $Overlay/CanvasLayer.get_node_or_null("PerkDraftUI")
+	if perk_ui:
+		player.current_state = Enum.State.SHOP
+		perk_ui.display_choices(Data.day)
+		await perk_ui.perk_chosen
+		player.current_state = Enum.State.DEFAULT
+		SaveManager.save_game(self)
+		for sc in get_tree().get_nodes_in_group("Machines"):
+			if is_instance_valid(sc) and sc.has_method("apply_mode_tuning"):
+				sc.apply_mode_tuning()
+	
 	var fade_in = create_tween()
 	fade_in.tween_property(day_transition_material, "shader_parameter/progress", 0.0, 1.0)
 
