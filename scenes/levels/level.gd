@@ -27,6 +27,7 @@ var raining: bool:
 @onready var touch_controls = $Overlay/CanvasLayer.get_node_or_null("TouchControls")
 var _hud_refresh_timer: float = 0.0
 var _day_duration: float = 450.0
+var pending_projectile_synergy: int = 0
 @export var daytime_color: Gradient
 @export var rain_color: Color
 @export var volume_curve: Curve
@@ -247,6 +248,8 @@ func _ready() -> void:
 		workshop_ui.close.connect(_on_machine_workshop_close)
 	if touch_controls and not touch_controls.workshop_requested.is_connected(_open_nearest_workshop_or_gear):
 		touch_controls.workshop_requested.connect(_open_nearest_workshop_or_gear)
+	if touch_controls and not touch_controls.dash_requested.is_connected(player.trigger_dash):
+		touch_controls.dash_requested.connect(player.trigger_dash)
 	var quest_hud = $Overlay/CanvasLayer.get_node_or_null("TutorialQuestHUD")
 	if quest_hud and not quest_hud.guide_requested.is_connected(open_tutorial_guide):
 		quest_hud.guide_requested.connect(open_tutorial_guide)
@@ -443,7 +446,7 @@ func plant_death(coord: Vector2i):
 
 func create_projectile(start_pos: Vector2, dir: Vector2):
 	var projectile = projectile_scene.instantiate()
-	projectile.setup(start_pos, dir)
+	projectile.setup(start_pos, dir, pending_projectile_synergy)
 	$Objects.add_child(projectile)
 
 
