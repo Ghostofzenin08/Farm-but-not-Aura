@@ -146,7 +146,8 @@ func trigger_dash() -> bool:
 	if dash_cooldown > 0.0 or dash_timer > 0.0:
 		return false
 	dash_timer = 0.16
-	dash_cooldown = 1.1
+	var cd_stacks = int(Data.active_perks.get("dash_cooldown", 0))
+	dash_cooldown = maxf(0.4, 1.1 * pow(0.7, cd_stacks))
 	dash_direction = direction.normalized() if direction != Vector2.ZERO else last_direction.normalized()
 	if dash_direction == Vector2.ZERO:
 		dash_direction = Vector2.DOWN
