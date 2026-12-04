@@ -34,6 +34,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="32_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/machine_workshop_ui.tscn" id="33_workshop"]
 [ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="34_touch"]
+[ext_resource type="PackedScene" path="res://scenes/ui/perk_draft_ui.tscn" id="35_perk"]
 
 [sub_resource type="Gradient" id="Gradient_ouxo3"]
 offsets = PackedFloat32Array(0, 0.294849, 0.4777975, 1)
@@ -1305,6 +1306,8 @@ color = Color(0.024549603, 0.024549605, 0.024549602, 1)
 [node name="MachineWorkshopUI" parent="Overlay/CanvasLayer" instance=ExtResource("33_workshop")]
 
 [node name="TouchControls" parent="Overlay/CanvasLayer" instance=ExtResource("34_touch")]
+
+[node name="PerkDraftUI" parent="Overlay/CanvasLayer" instance=ExtResource("35_perk")]
 
 [node name="RainDropsParticles" type="GPUParticles2D" parent="Overlay"]
 material = SubResource("CanvasItemMaterial_qogh7")
