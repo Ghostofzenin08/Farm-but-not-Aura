@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func hit(tool: Enum.Tool):
-	if tool == Enum.Tool.AXE:
+	if tool == Enum.Tool.AXE and health > 0:
 		$FlashSprite2D.flash()
 		get_apple()
 		health -= 1
