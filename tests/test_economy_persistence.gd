@@ -95,6 +95,10 @@ func run_all() -> bool:
 		all_passed = false
 	if not test_tool_cycling_tap_input_does_not_freeze_on_axe():
 		all_passed = false
+	if not test_tool_animations_do_not_loop_and_freeze_player():
+		all_passed = false
+	if not test_tree_stump_ignores_extra_axe_hits():
+		all_passed = false
 		
 	return all_passed
 
@@ -1866,6 +1870,73 @@ func test_tool_cycling_tap_input_does_not_freeze_on_axe() -> bool:
 	
 	player.free()
 	print("PASSED: Tool cycling advances and reverses cleanly on same-frame tap inputs.")
+	return true
+
+
+func test_tool_animations_do_not_loop_and_freeze_player() -> bool:
+	print("\n[TEST AXE 45] Tool Animations Must Not Loop (No Player Freeze on Axe Down)...")
+	var player_scene = load("res://scenes/characters/player.tscn")
+	var player = player_scene.instantiate()
+	add_child(player)
+	var anim_player: AnimationPlayer = player.get_node("Animation/AnimationPlayer")
+	var tool_anims = [
+		"axe_down", "axe_left", "axe_right", "axe_up",
+		"hoe_down", "hoe_left", "hoe_right", "hoe_up",
+		"sword_down", "sword_left", "sword_right", "sword_up",
+		"water_down", "water_left", "water_right", "water_up",
+		"seed_down", "seed_left", "seed_right", "seed_up",
+		"fish_down", "fish_left", "fish_right", "fish_up",
+	]
+	for anim_name in tool_anims:
+		var anim = anim_player.get_animation(anim_name)
+		if anim == null:
+			print("FAILED: Missing tool animation: ", anim_name)
+			player.free()
+			return false
+		if anim.loop_mode != Animation.LOOP_NONE:
+			print("FAILED: Tool animation ", anim_name, " has loop_mode != LOOP_NONE (", anim.loop_mode, "), which freezes player!")
+			player.free()
+			return false
+	player._on_animation_tree_animation_started(&"axe_down")
+	if player.can_move != false:
+		print("FAILED: can_move should become false while tool animation plays.")
+		player.free()
+		return false
+	player._on_animation_tree_animation_finished(&"axe_down")
+	if player.can_move != true:
+		print("FAILED: can_move did not restore to true after axe_down finished.")
+		player.free()
+		return false
+	player.free()
+	print("PASSED: All 24 tool animations use LOOP_NONE and player movement unlocks after axe_down.")
+	return true
+
+
+func test_tree_stump_ignores_extra_axe_hits() -> bool:
+	print("\n[TEST AXE 46] Chopped Tree Stump Ignores Extra Axe Hits...")
+	var tree_scene = load("res://scenes/objects/tree.tscn")
+	var tree = tree_scene.instantiate()
+	add_child(tree)
+	Data.items[Enum.Item.WOOD] = 0
+	for _i in range(3):
+		tree.hit(Enum.Tool.AXE)
+	if tree.health != 0:
+		print("FAILED: Expected tree health == 0 after 3 axe hits, got: ", tree.health)
+		tree.free()
+		return false
+	var wood_after_chop = Data.items[Enum.Item.WOOD]
+	if wood_after_chop < 2:
+		print("FAILED: Expected >= 2 wood after chopping tree, got: ", wood_after_chop)
+		tree.free()
+		return false
+	for _i in range(3):
+		tree.hit(Enum.Tool.AXE)
+	if tree.health != 0 or Data.items[Enum.Item.WOOD] != wood_after_chop:
+		print("FAILED: Stump allowed extra axe hits! health=", tree.health, " wood=", Data.items[Enum.Item.WOOD], " expected=", wood_after_chop)
+		tree.free()
+		return false
+	tree.free()
+	print("PASSED: Tree stump ignores extra axe hits and prevents infinite wood.")
 	return true
 
 
